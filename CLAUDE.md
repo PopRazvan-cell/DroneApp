@@ -1,0 +1,17 @@
+# DroneApp
+
+Aplicația Android (Kotlin, DJI MSDK v4) care execută pe DJI Mini 2 misiunile planificate în AgriDrone. Descarcă misiunea din DroneAPI prin REST, zboară offline cu Virtual Stick și trimite jurnalul înapoi când are semnal. Fără MQTT.
+
+- Contracte obligatorii (SDK, `DroneController`, formatul misiunii, siguranță): [docs/dev-plan/00-contracts.md](docs/dev-plan/00-contracts.md)
+- Planul pe faze D0–D4 (DoD + teste de gate): [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+- Pașii D01–D15: [docs/dev-plan/00-README.md](docs/dev-plan/00-README.md)
+- Ce trebuie adăugat în DroneAPI: [docs/dev-plan/api-changes.md](docs/dev-plan/api-changes.md)
+
+Faza curentă: D0 — verificarea SDK-ului pe hardware (D01). Nimic altceva nu începe până la decizia go.
+
+Reguli:
+- Numai modulul `drone:dji` importă clase DJI. Zborul se testează pe `drone:sim`.
+- Regulile de siguranță (contracte §9) nu se relaxează și nu se dezactivează.
+- Teste cu elice montate numai în D12, după treptele anterioare.
+
+Comenzi: `./gradlew test` · `./gradlew gateD1` · `./gradlew assembleDebug`
