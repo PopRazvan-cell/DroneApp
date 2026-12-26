@@ -17,8 +17,9 @@
 | Ce | Valoare |
 |---|---|
 | Dronă | DJI Mini 2 (Fly More Combo), telecomandă RC-N1 |
-| SDK | **DJI Mobile SDK v4** (Mini 2 nu e suportată de MSDK v5). Versiunea exactă se fixează în pasul D01 |
-| Platformă | Android, telefon conectat prin cablu la RC-N1 |
+| SDK | **DJI Mobile SDK v4.18** (singura versiune fixată pentru acest proiect; Mini 2 nu e suportată de MSDK v5) |
+| Package aplicație | `ro.agridrone.droneapp` |
+| Platformă | Android, telefon conectat prin cablu la RC-N1; telefon de referință Samsung Galaxy A53, Android 16 |
 | Zbor automat | **Virtual Stick** (Mini 2 nu are misiuni waypoint native) |
 | Cameră | 12 MP, senzor ≈ 6,17 × 4,55 mm, focală 4,49 mm; interval minim între poze: 2 s |
 | Altitudine | relativă la punctul de decolare |

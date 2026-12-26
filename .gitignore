@@ -1,0 +1,17 @@
+# Build outputs
+build/
+**/build/
+.gradle/
+.kotlin/
+
+# Local machine configuration and secrets
+local.properties
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/

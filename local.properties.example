@@ -1,0 +1,4 @@
+# Copiază acest fișier în local.properties (ignorat de git) și completează valorile.
+# Nu comite niciodată local.properties sau cheia DJI.
+sdk.dir=/opt/android-sdk
+DJI_APP_KEY=replace-with-dji-app-key

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: gateD0 (lint, detekt, teste, APK debug)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalează Android SDK 34
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Rulează gateD0
+        env:
+          DJI_APP_KEY: ${{ secrets.DJI_APP_KEY }}
+        run: |
+          chmod +x gradlew
+          ./gradlew gateD0
+
+      - name: Încarcă APK debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: droneapp-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  gitleaks:
+    name: Gitleaks (fără secrete în cod)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (istoric complet)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Acțiunea oficială a proiectului Gitleaks; nu există echivalent în actions/*.
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
