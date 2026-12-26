@@ -1,7 +1,7 @@
 # Starea implementării
 
 **Ultima actualizare:** 2026-12-26
-**Pas curent:** **D03 — Clientul API și autentificarea** (următorul)
+**Pas curent:** **D03 — Clientul API și autentificarea** (următorul; contractul DroneAPI pentru misiuni lipsește încă)
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -61,6 +61,13 @@ commit + push, apoi actualizarea acestui fișier.
   injectată în `com.dji.sdk.API_KEY` și bibliotecile native DJI incluse. APK-ul a fost instalat pe
   telefonul de test și afișează „Misiuni”. CI-ul GitHub Actions a trecut după setarea secretului
   `DJI_APP_KEY` în repo (`gateD0` + încărcare APK artifact + Gitleaks).
+- **D03 — verificare DroneAPI (2026-12-26):** repo-ul `PopRazvan-cell/DroneAPI` este la
+  `64611a4` (OpenAPI v0.0.1), iar API-ul care rulează pe `:7100` răspunde `ok` la
+  `/api/v1/healthz`; `openapi.json` are 18 căi, dar **nu** conține rutele `missions` /
+  `mission-runs` din `api-changes.md` §2. În DroneAPI, pașii 06–13 și 14 (planificatorul de
+  misiuni) sunt încă neîncepuți (`STATUS.md` al lor are pasul 06 ca următor). Pentru D03 se poate
+  lucra cu `MockWebServer` / stub-uri pentru `/missions`, urmând ca integrarea reală cu
+  `GET /missions?status=ready` să se facă după extinderea DroneAPI și regenerarea `openapi.json`.
 - **Mediu:** proiectul de pe server este în `/opt/DroneApp`; Android SDK este în `/opt/android-sdk`
   (Platform 33 și 34, Build Tools 30.0.2 și 34.0.0); JDK 11 și 17 sunt instalate în
   `/usr/lib/jvm`. Build-ul aplicației folosește JDK 17.
