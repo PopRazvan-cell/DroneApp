@@ -59,8 +59,8 @@ commit + push, apoi actualizarea acestui fișier.
 - **Verificări D02:** `./gradlew gateD0` trece cu JDK 17 și Android SDK 34 (rulat în container
   izolat); APK-ul debug are package `ro.agridrone.droneapp`, `minSdk 23`, `targetSdk 34`, cheia
   injectată în `com.dji.sdk.API_KEY` și bibliotecile native DJI incluse. APK-ul a fost instalat pe
-  telefonul de test și afișează „Misiuni”. CI-ul se verifică după primul push; secretul
-  `DJI_APP_KEY` trebuie setat în GitHub Actions.
+  telefonul de test și afișează „Misiuni”. CI-ul GitHub Actions a trecut după setarea secretului
+  `DJI_APP_KEY` în repo (`gateD0` + încărcare APK artifact + Gitleaks).
 - **Mediu:** proiectul de pe server este în `/opt/DroneApp`; Android SDK este în `/opt/android-sdk`
   (Platform 33 și 34, Build Tools 30.0.2 și 34.0.0); JDK 11 și 17 sunt instalate în
   `/usr/lib/jvm`. Build-ul aplicației folosește JDK 17.
