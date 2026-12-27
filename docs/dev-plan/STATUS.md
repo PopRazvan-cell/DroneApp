@@ -64,7 +64,9 @@ commit + push, apoi actualizarea acestui fișier.
 - **D01 — reluare validare (2026-12-27):** elicele au fost demontate; testat simulatorul + Virtual
   Stick (mișcă simularea). Flight Pause apăsat scurt oprește temporar simularea, fără mesaj în
   aplicație, iar Virtual Stick rămâne activ (joystick-ul mișcă din nou fără reactivare) — risc de
-  siguranță deschis, notat în raport. Urmează RTH lung, pierderea legăturii RC și 10 Hz.
+  siguranță deschis, notat în raport. La pierderea legăturii RC (RC-N1 oprit), aplicația pierde
+  produsul, simulatorul nu se oprește, iar Virtual Stick se dezactivează. Urmează RTH lung,
+  reconectarea RC-N1 și 10 Hz.
 - **D03 — verificare DroneAPI (2026-12-26):** repo-ul `PopRazvan-cell/DroneAPI` este la
   `64611a4` (OpenAPI v0.0.1), iar API-ul care rulează pe `:7100` răspunde `ok` la
   `/api/v1/healthz`; `openapi.json` are 18 căi, dar **nu** conține rutele `missions` /

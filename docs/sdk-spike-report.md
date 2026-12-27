@@ -48,6 +48,15 @@
   Stick** în simulator. Regula de siguranță „orice intervenție a pilotului oprește Virtual Stick
   imediat” nu poate fi considerată validată pe baza acestui rezultat; aplicația nu trebuie să
   presupună că Pause RC dezactivează Virtual Stick.
+- **Pierderea legăturii RC** (cu simulatorul pornit și Virtual Stick activ, RC-N1 oprit):
+  - aplicația pierde produsul (deconectare);
+  - simulatorul **nu se oprește**;
+  - Virtual Stick **se dezactivează**.
+  Rezultatul după reconectarea RC-N1 (dacă produsul revine automat și dacă e nevoie de
+  reactivarea Virtual Stick) nu a fost încă înregistrat.
+- Concluzie parțială: la pierderea legăturii, Virtual Stick se oprește, ceea ce este în linie cu
+  regula de siguranță; aplicația totuși nu trebuie să se bazeze pe simulator ca indicație de
+  siguranță și trebuie să trateze explicit deconectarea și telemetria înghețată.
 
 ## Teste asumat / nevalidate
 
@@ -56,7 +65,7 @@ Următoarele puncte din D01 nu au fost măsurate explicit și sunt asumate de pr
 - numărul de sateliți și altitudinea relativă afișate explicit;
 - stabilitatea trimiterii Virtual Stick la 10 Hz (sample-ul standard trimite la ~5 Hz);
 - apăsarea lungă RTH de pe RC-N1 în timpul Virtual Stick;
-- comportamentul Virtual Stick la pierderea legăturii RC;
+- comportamentul după reconectarea RC-N1 în timpul simulatorului;
 - limita de altitudine și distanța maximă: citire/setare din SDK;
 - durata exactă până la confirmarea `shootPhoto` și latența primului cadru FPV;
 - comportamentul complet pe Android 16 / eventuale pagini de 16 KB.
