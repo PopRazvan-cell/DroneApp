@@ -33,7 +33,7 @@
 | Baterie | 75%, 8151 mV, -573 mA; valorile se actualizează |
 | Locație / altitudine (`AIRCRAFT_LOCATION`) | Funcțional în sample |
 | Flux video FPV | Funcțional în sample |
-| Poză din aplicație pe cardul SD | Funcțională în sample |
+| Poză din aplicație pe cardul SD | Raportată funcțională inițial; la retestarea din 2026-12-27 apare eroarea `camera is busy or the command is not supported` — de investigat (vezi mai jos) |
 
 ## Teste suplimentare măsurate — 2026-12-27 (elice demontate)
 
@@ -86,6 +86,14 @@ Următoarele puncte din D01 nu au fost măsurate explicit și sunt asumate de pr
 - limita de altitudine și distanța maximă: citire/setare din SDK;
 - durata exactă până la confirmarea `shootPhoto` și latența primului cadru FPV;
 - comportamentul complet pe Android 16 / eventuale pagini de 16 KB.
+
+## Probleme deschise
+
+- **Poză din aplicație (retestare 2026-12-27):** `Camera → Shoot Single Photo` afișează
+  `camera is busy or the command is not supported`. Anterior poza fusese raportată ca funcțională.
+  De verificat: ieșirea completă din simulator și Virtual Stick înainte de test, starea cardului
+  SD, așteptarea finalizării `setMode(SHOOT_PHOTO)` înainte de `startShootPhoto`, timpul de
+  procesare între poze și comportamentul aceleiași operații în DJI Fly.
 
 ## Riscuri și condiții
 

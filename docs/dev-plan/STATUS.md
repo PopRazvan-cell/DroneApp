@@ -70,7 +70,8 @@ commit + push, apoi actualizarea acestui fișier.
   trebuie reactivat. Apăsarea lungă RTH (beep confirmat) a scăzut toate valorile `X/Y/Z/Yaw`,
   fără mesaj, iar la joystick simulatorul s-a mișcat în continuare fără reactivare. Virtual Stick
   la 10 Hz (timer 100 ms, contor): 470 trimiteri, avg 100,1 ms (10,0 Hz), min 99,3 / max 104,4 ms.
-  Urmează măsurătorile rămase din D01 (sateliți/altitudine, limite, durata pozei).
+  La retestarea pozei după testele de simulator apare eroarea `camera is busy or the command is
+  not supported`; de investigat înainte de închiderea completă a măsurătorilor D01.
 - **D03 — verificare DroneAPI (2026-12-26):** repo-ul `PopRazvan-cell/DroneAPI` este la
   `64611a4` (OpenAPI v0.0.1), iar API-ul care rulează pe `:7100` răspunde `ok` la
   `/api/v1/healthz`; `openapi.json` are 18 căi, dar **nu** conține rutele `missions` /
