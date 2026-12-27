@@ -33,7 +33,7 @@
 | Baterie | 75%, 8151 mV, -573 mA; valorile se actualizează |
 | Locație / altitudine (`AIRCRAFT_LOCATION`) | Funcțional în sample |
 | Flux video FPV | Funcțional în sample |
-| Poză din aplicație pe cardul SD | Funcțională după patch: `Camera → Shoot Single Photo` afișează `Success` folosind `setFlatMode(PHOTO_SINGLE)` când camera suportă flat mode (Mini 2); de confirmat prezența pe SD și durata confirmării |
+| Poză din aplicație pe cardul SD | Funcțională după patch: `Camera → Shoot Single Photo` afișează `Success` folosind `setFlatMode(PHOTO_SINGLE)` când camera suportă flat mode (Mini 2); confirmare **sub 1 s** (aprox., 2–3 încercări); prezența fișierului pe SD de confirmat |
 
 ## Teste suplimentare măsurate — 2026-12-27 (elice demontate)
 
@@ -69,6 +69,9 @@
   - **470 trimiteri**, interval mediu **100,1 ms (10,0 Hz)**;
   - minim **99,3 ms**, maxim **104,4 ms** (variație totală ~5,1 ms față de medie);
   - nu au fost raportate mesaje de eroare; mișcarea simulată a continuat să răspundă la joystick.
+- **Poză din aplicație după patch:** `Shoot Single Photo` afișează `Success` în **sub 1 s**
+  (valoare aproximativă, 2–3 încercări). Prezența fișierului pe cardul SD rămâne de confirmat
+  explicit.
 - Concluzie parțială: la pierderea legăturii, Virtual Stick se oprește (în linie cu regula de
   siguranță), dar reconectarea necesită intervenție manuală, iar simulatorul rămâne activ în
   interfață. Atât Flight Pause (scurt) cât și RTH (lung, confirmat cu beep) **nu dezactivează
@@ -84,8 +87,8 @@ Următoarele puncte din D01 nu au fost măsurate explicit și sunt asumate de pr
 - comportamentul real pe aeronavă (D12): dacă Pause/RTH oprește Virtual Stick pe hardware, nu
   doar în simulator;
 - limita de altitudine și distanța maximă: citire/setare din SDK;
-- durata exactă până la confirmarea `shootPhoto` și latența primului cadru FPV (prezența pe SD
-  este de confirmat);
+- latența primului cadru FPV;
+- prezența fișierului foto pe cardul SD (confirmare explicită);
 - comportamentul complet pe Android 16 / eventuale pagini de 16 KB.
 
 ## Probleme deschise

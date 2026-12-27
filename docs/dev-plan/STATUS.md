@@ -72,7 +72,8 @@ commit + push, apoi actualizarea acestui fișier.
   la 10 Hz (timer 100 ms, contor): 470 trimiteri, avg 100,1 ms (10,0 Hz), min 99,3 / max 104,4 ms.
   La retestarea pozei apăruse eroarea `camera is busy or the command is not supported`; rezolvată
   prin `setFlatMode(PHOTO_SINGLE)` când `camera.isFlatCameraModeSupported()` (patch în sample),
-  după care `Shoot Single Photo` afișează `Success`. De confirmat fișierul pe SD și durata.
+  după care `Shoot Single Photo` afișează `Success` în sub 1 s (2–3 încercări). De confirmat
+  explicit fișierul pe SD.
 - **D03 — verificare DroneAPI (2026-12-26):** repo-ul `PopRazvan-cell/DroneAPI` este la
   `64611a4` (OpenAPI v0.0.1), iar API-ul care rulează pe `:7100` răspunde `ok` la
   `/api/v1/healthz`; `openapi.json` are 18 căi, dar **nu** conține rutele `missions` /
