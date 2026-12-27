@@ -91,9 +91,12 @@ Următoarele puncte din D01 nu au fost măsurate explicit și sunt asumate de pr
 
 - **Poză din aplicație (retestare 2026-12-27):** `Camera → Shoot Single Photo` afișează
   `camera is busy or the command is not supported`. Anterior poza fusese raportată ca funcțională.
-  De verificat: ieșirea completă din simulator și Virtual Stick înainte de test, starea cardului
-  SD, așteptarea finalizării `setMode(SHOOT_PHOTO)` înainte de `startShootPhoto`, timpul de
-  procesare între poze și comportamentul aceleiași operații în DJI Fly.
+  Verificat: eroarea apare și cu simulatorul oprit și după repornire; mesajul
+  `setMode to shoot_PHOTO` apare înainte de eroare; cardul SD este inserat și funcționează în
+  DJI Fly; eroarea apare la prima poză. Ipoteză: sample-ul folosește `setMode(SHOOT_PHOTO)` pentru
+  Mini 2, deși camera suportă flat camera mode (`setFlatMode(PHOTO_SINGLE)`); callback-ul
+  sample-ului afișează textul fără să verifice eroarea. Se testează patch-ul cu
+  `camera.isFlatCameraModeSupported()` și afișarea erorii reale de la `setFlatMode`.
 
 ## Riscuri și condiții
 
