@@ -65,6 +65,10 @@
   - produsul **nu** s-a reconectat automat;
   - simulatorul a rămas pornit în interfață;
   - Virtual Stick a trebuit reactivat cu `Enable Virtual Stick`.
+- **Virtual Stick la 10 Hz** (sample modificat: timer 100 ms + contor de intervale):
+  - **470 trimiteri**, interval mediu **100,1 ms (10,0 Hz)**;
+  - minim **99,3 ms**, maxim **104,4 ms** (variație totală ~5,1 ms față de medie);
+  - nu au fost raportate mesaje de eroare; mișcarea simulată a continuat să răspundă la joystick.
 - Concluzie parțială: la pierderea legăturii, Virtual Stick se oprește (în linie cu regula de
   siguranță), dar reconectarea necesită intervenție manuală, iar simulatorul rămâne activ în
   interfață. Atât Flight Pause (scurt) cât și RTH (lung, confirmat cu beep) **nu dezactivează
@@ -77,7 +81,6 @@
 Următoarele puncte din D01 nu au fost măsurate explicit și sunt asumate de proprietarul produsului:
 
 - numărul de sateliți și altitudinea relativă afișate explicit;
-- stabilitatea trimiterii Virtual Stick la 10 Hz (sample-ul standard trimite la ~5 Hz);
 - comportamentul real pe aeronavă (D12): dacă Pause/RTH oprește Virtual Stick pe hardware, nu
   doar în simulator;
 - limita de altitudine și distanța maximă: citire/setare din SDK;

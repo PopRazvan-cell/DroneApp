@@ -68,8 +68,9 @@ commit + push, apoi actualizarea acestui fișier.
   produsul, simulatorul nu se oprește, iar Virtual Stick se dezactivează; la repornirea RC-N1
   produsul nu se reconectează automat, simulatorul rămâne pornit în interfață și Virtual Stick
   trebuie reactivat. Apăsarea lungă RTH (beep confirmat) a scăzut toate valorile `X/Y/Z/Yaw`,
-  fără mesaj, iar la joystick simulatorul s-a mișcat în continuare fără reactivare. Urmează
-  testul de trimitere la 10 Hz.
+  fără mesaj, iar la joystick simulatorul s-a mișcat în continuare fără reactivare. Virtual Stick
+  la 10 Hz (timer 100 ms, contor): 470 trimiteri, avg 100,1 ms (10,0 Hz), min 99,3 / max 104,4 ms.
+  Urmează măsurătorile rămase din D01 (sateliți/altitudine, limite, durata pozei).
 - **D03 — verificare DroneAPI (2026-12-26):** repo-ul `PopRazvan-cell/DroneAPI` este la
   `64611a4` (OpenAPI v0.0.1), iar API-ul care rulează pe `:7100` răspunde `ok` la
   `/api/v1/healthz`; `openapi.json` are 18 căi, dar **nu** conține rutele `missions` /
