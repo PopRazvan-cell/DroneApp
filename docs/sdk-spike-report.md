@@ -33,7 +33,7 @@
 | Baterie | 75%, 8151 mV, -573 mA; valorile se actualizează |
 | Locație / altitudine (`AIRCRAFT_LOCATION`) | Funcțional în sample |
 | Flux video FPV | Funcțional în sample |
-| Poză din aplicație pe cardul SD | Raportată funcțională inițial; la retestarea din 2026-12-27 apare eroarea `camera is busy or the command is not supported` — de investigat (vezi mai jos) |
+| Poză din aplicație pe cardul SD | Funcțională după patch: `Camera → Shoot Single Photo` afișează `Success` folosind `setFlatMode(PHOTO_SINGLE)` când camera suportă flat mode (Mini 2); de confirmat prezența pe SD și durata confirmării |
 
 ## Teste suplimentare măsurate — 2026-12-27 (elice demontate)
 
@@ -84,19 +84,19 @@ Următoarele puncte din D01 nu au fost măsurate explicit și sunt asumate de pr
 - comportamentul real pe aeronavă (D12): dacă Pause/RTH oprește Virtual Stick pe hardware, nu
   doar în simulator;
 - limita de altitudine și distanța maximă: citire/setare din SDK;
-- durata exactă până la confirmarea `shootPhoto` și latența primului cadru FPV;
+- durata exactă până la confirmarea `shootPhoto` și latența primului cadru FPV (prezența pe SD
+  este de confirmat);
 - comportamentul complet pe Android 16 / eventuale pagini de 16 KB.
 
 ## Probleme deschise
 
-- **Poză din aplicație (retestare 2026-12-27):** `Camera → Shoot Single Photo` afișează
-  `camera is busy or the command is not supported`. Anterior poza fusese raportată ca funcțională.
-  Verificat: eroarea apare și cu simulatorul oprit și după repornire; mesajul
-  `setMode to shoot_PHOTO` apare înainte de eroare; cardul SD este inserat și funcționează în
-  DJI Fly; eroarea apare la prima poză. Ipoteză: sample-ul folosește `setMode(SHOOT_PHOTO)` pentru
-  Mini 2, deși camera suportă flat camera mode (`setFlatMode(PHOTO_SINGLE)`); callback-ul
-  sample-ului afișează textul fără să verifice eroarea. Se testează patch-ul cu
-  `camera.isFlatCameraModeSupported()` și afișarea erorii reale de la `setFlatMode`.
+- **Poză din aplicație — rezolvat (2026-12-27):** eroarea
+  `camera is busy or the command is not supported` apărea și cu simulatorul oprit, după
+  repornire, la prima poză, deși cardul SD funcționa în DJI Fly. Sample-ul folosea
+  `setMode(SHOOT_PHOTO)` pentru Mini 2, iar callback-ul afișa textul fără să verifice eroarea.
+  Patch-ul folosește `camera.isFlatCameraModeSupported()` și `setFlatMode(PHOTO_SINGLE)` pentru
+  Mini 2; după patch, `Shoot Single Photo` afișează `Success`. De confirmat prezența fișierului pe
+  cardul SD și durata până la confirmare.
 
 ## Riscuri și condiții
 
