@@ -54,9 +54,19 @@
   - Virtual Stick **se dezactivează**.
   Rezultatul după reconectarea RC-N1 (dacă produsul revine automat și dacă e nevoie de
   reactivarea Virtual Stick) nu a fost încă înregistrat.
+- **Apăsare lungă Flight Pause/RTH** (cu simulatorul pornit și Virtual Stick activ):
+  - beep-ul RC-N1: **neconfirmat** (de verificat; fără beep, apăsarea lungă poate să nu fi
+    intrat în RTH);
+  - `X/Y/Z/Yaw` scad (valorile exacte înainte/după nu au fost înregistrate);
+  - niciun mesaj în aplicație;
+  - după a doua apăsare pentru anulare și mișcarea joystick-urilor, simulatorul se mișcă în
+    continuare, fără reactivarea Virtual Stick.
+  Dacă beep-ul nu a fost auzit, testul se reia cu apăsare lungă până la beep și se notează
+  valorile înainte și după.
 - Concluzie parțială: la pierderea legăturii, Virtual Stick se oprește, ceea ce este în linie cu
-  regula de siguranță; aplicația totuși nu trebuie să se bazeze pe simulator ca indicație de
-  siguranță și trebuie să trateze explicit deconectarea și telemetria înghețată.
+  regula de siguranță; Flight Pause (scurt) nu îl dezactivează persistent, iar RTH lung trebuie
+  reconfirmat cu beep. Aplicația nu trebuie să se bazeze pe simulator ca indicație de siguranță
+  și trebuie să trateze explicit deconectarea și telemetria înghețată.
 
 ## Teste asumat / nevalidate
 
@@ -64,7 +74,7 @@ Următoarele puncte din D01 nu au fost măsurate explicit și sunt asumate de pr
 
 - numărul de sateliți și altitudinea relativă afișate explicit;
 - stabilitatea trimiterii Virtual Stick la 10 Hz (sample-ul standard trimite la ~5 Hz);
-- apăsarea lungă RTH de pe RC-N1 în timpul Virtual Stick;
+- confirmarea beep-ului și a valorilor exacte la RTH lung;
 - comportamentul după reconectarea RC-N1 în timpul simulatorului;
 - limita de altitudine și distanța maximă: citire/setare din SDK;
 - durata exactă până la confirmarea `shootPhoto` și latența primului cadru FPV;
@@ -74,7 +84,13 @@ Următoarele puncte din D01 nu au fost măsurate explicit și sunt asumate de pr
 
 - DJI a anunțat că MSDK v4 nu mai primește actualizări și nu este adaptat pentru Android 15 sau pagini de 16 KB ([issue #1352](https://github.com/dji-sdk/Mobile-SDK-Android/issues/1352)).
 - Riscul principal rămas este comportamentul Virtual Stick și al regulilor de siguranță pe Mini 2. Acestea trebuie validate obligatoriu în D10 (simulator, fără elice) și D12 (teren) înainte de orice zbor real.
-- **Risc deschis după testul din 2026-12-27:** Flight Pause de pe RC-N1 nu dezactivează persistent Virtual Stick în simulator (mișcarea reîncepe la joystick fără reactivare). Arhitectura de siguranță nu poate presupune că Pause RC oprește Virtual Stick; trebuie proiectată detectarea intervenției pilotului și oprirea explicită, iar RTH/pierderea legăturii trebuie testate în continuare.
+- **Risc deschis după testele din 2026-12-27:** Flight Pause (apăsare scurtă) de pe RC-N1 nu
+  dezactivează persistent Virtual Stick în simulator (mișcarea reîncepe la joystick fără
+  reactivare). Apăsarea lungă RTH a scăzut `X/Y/Z/Yaw`, fără mesaj, iar la mișcarea ulterioară a
+  joystick-urilor simulatorul s-a mișcat în continuare; beep-ul RC nu a fost confirmat, deci
+  testul RTH se reia cu confirmare audio. Arhitectura de siguranță nu poate presupune că Pause sau
+  RTH RC oprește Virtual Stick; trebuie proiectată detectarea intervenției pilotului și oprirea
+  explicită, iar comportamentul real se validează în D10/D12.
 - Până la validare, nicio testare cu Virtual Stick nu se face cu elice montate.
 
 ## Decizie
