@@ -61,6 +61,9 @@ commit + push, apoi actualizarea acestui fișier.
   injectată în `com.dji.sdk.API_KEY` și bibliotecile native DJI incluse. APK-ul a fost instalat pe
   telefonul de test și afișează „Misiuni”. CI-ul GitHub Actions a trecut după setarea secretului
   `DJI_APP_KEY` în repo (`gateD0` + încărcare APK artifact + Gitleaks).
+- **D01 — reluare validare (2026-12-27):** elicele au fost demontate; urmează testele rămase
+  din D01 pe simulatorul DJI (Virtual Stick, Pause/RTH, pierdere legătură, 10 Hz) cu sample-ul
+  oficial, iar rezultatele se adaugă în raportul D01.
 - **D03 — verificare DroneAPI (2026-12-26):** repo-ul `PopRazvan-cell/DroneAPI` este la
   `64611a4` (OpenAPI v0.0.1), iar API-ul care rulează pe `:7100` răspunde `ok` la
   `/api/v1/healthz`; `openapi.json` are 18 căi, dar **nu** conține rutele `missions` /
