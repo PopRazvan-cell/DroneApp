@@ -13,12 +13,17 @@ plugins {
 val jvmModules = listOf(
     ":core:model",
     ":core:mission",
-    ":core:data",
     ":drone:api",
     ":drone:sim",
 )
 
-val allModules = jvmModules + listOf(":app", ":drone:dji")
+val androidModules = listOf(
+    ":app",
+    ":core:data",
+    ":drone:dji",
+)
+
+val allModules = jvmModules + androidModules
 
 tasks.register("ModuleBoundaryTest") {
     group = "verification"
@@ -66,7 +71,7 @@ tasks.register("gateD0") {
     group = "verification"
     description = "Gate D0: boundary DJI, ktlint, detekt, teste JVM și APK debug."
 
-    dependsOn("ModuleBoundaryTest", ":app:assembleDebug")
+    dependsOn("ModuleBoundaryTest", ":app:assembleDebug", ":core:data:testDebugUnitTest")
     allModules.forEach { module ->
         dependsOn("$module:ktlintCheck", "$module:detekt")
     }

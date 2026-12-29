@@ -11,8 +11,16 @@ import ro.agridrone.core.data.api.generated.api.MetaApi
 import ro.agridrone.core.data.api.generated.api.MissionsApi
 import ro.agridrone.core.data.api.generated.infrastructure.ApiClient
 import ro.agridrone.core.data.api.generated.model.HealthResponse
+import ro.agridrone.core.data.api.generated.model.MissionRunCreate
+import ro.agridrone.core.data.api.generated.model.MissionRunOut
+import ro.agridrone.core.data.api.generated.model.MissionRunStartedOut
+import ro.agridrone.core.data.api.generated.model.MissionRunUpdate
 import ro.agridrone.core.data.api.generated.model.PageMissionOut
+import ro.agridrone.core.data.api.generated.model.Payload
+import ro.agridrone.core.data.api.generated.model.RunEventIn
+import ro.agridrone.core.data.api.generated.model.RunEventsOut
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 class DroneApiClient(
@@ -44,6 +52,44 @@ class DroneApiClient(
             )
         }
 
+    suspend fun startMissionRun(
+        missionId: String,
+        pilot: String? = null,
+    ): MissionRunStartedOut =
+        execute {
+            missionsApi.startMissionRunApiV1MissionsMissionIdRunsPost(
+                missionId = UUID.fromString(missionId),
+                missionRunCreate = MissionRunCreate(pilot = pilot),
+            )
+        }
+
+    suspend fun sendRunEvents(
+        serverRunId: String,
+        events: List<RunEventIn>,
+    ): RunEventsOut =
+        execute {
+            missionsApi.postRunEventsApiV1MissionRunsRunIdEventsPost(
+                runId = UUID.fromString(serverRunId),
+                payload = Payload(events = events),
+            )
+        }
+
+    suspend fun finishMissionRun(
+        serverRunId: String,
+        status: MissionRunUpdate.Status,
+        lastPointIndex: Int? = null,
+    ): MissionRunOut =
+        execute {
+            missionsApi.patchMissionRunApiV1MissionRunsRunIdPatch(
+                runId = UUID.fromString(serverRunId),
+                missionRunUpdate =
+                    MissionRunUpdate(
+                        status = status,
+                        lastPointIndex = lastPointIndex,
+                    ),
+            )
+        }
+
     private suspend fun <T> execute(call: suspend () -> Response<T>): T {
         val response = callOrNetworkError(call)
         if (!response.isSuccessful) {
@@ -71,40 +117,40 @@ class DroneApiClient(
         )
     }
 
-    private fun parseProblem(rawBody: String?): Pair<String, String>? {
-        val json =
-            rawBody
-                ?.takeIf { it.isNotBlank() }
-                ?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
-                as? JsonObject
-                ?: return null
-        val title = json["title"].asText()
-        val detail = json["detail"].asText()
-        return when {
-            title != null || detail != null -> (title ?: "Eroare API") to (detail ?: "")
-            else -> null
-        }
-    }
-
-    private fun JsonElement?.asText(): String? =
-        when (this) {
-            null, is JsonNull -> null
-            is JsonPrimitive -> content
-            else -> toString()
-        }
-
-    private fun normalizeBaseUrl(raw: String): String {
-        val trimmed = raw.trim()
-        require(trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-            "URL-ul API trebuie să înceapă cu http:// sau https://"
-        }
-        return if (trimmed.endsWith("/")) trimmed else "$trimmed/"
-    }
-
     companion object {
         private const val AUTH_NAME = "DevToken"
         private const val READY_STATUS = "ready"
     }
+}
+
+private fun parseProblem(rawBody: String?): Pair<String, String>? {
+    val json =
+        rawBody
+            ?.takeIf { it.isNotBlank() }
+            ?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
+            as? JsonObject
+            ?: return null
+    val title = json["title"].asText()
+    val detail = json["detail"].asText()
+    return when {
+        title != null || detail != null -> (title ?: "Eroare API") to (detail ?: "")
+        else -> null
+    }
+}
+
+private fun JsonElement?.asText(): String? =
+    when (this) {
+        null, is JsonNull -> null
+        is JsonPrimitive -> content
+        else -> toString()
+    }
+
+private fun normalizeBaseUrl(raw: String): String {
+    val trimmed = raw.trim()
+    require(trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+        "URL-ul API trebuie să înceapă cu http:// sau https://"
+    }
+    return if (trimmed.endsWith("/")) trimmed else "$trimmed/"
 }
 
 class DroneApiClientFactory {

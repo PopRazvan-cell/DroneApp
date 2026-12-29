@@ -1,7 +1,7 @@
 # Starea implementării
 
 **Ultima actualizare:** 2026-12-29
-**Pas curent:** **D04 — Stocarea offline și sincronizarea** (următorul)
+**Pas curent:** **D05 — Lista misiunilor și descărcarea** (următorul)
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -23,8 +23,8 @@ commit + push, apoi actualizarea acestui fișier.
 | D01 | [Verificarea SDK-ului (go / no-go)](d01-sdk-spike.md) | ✅ Completat (GO asumat — [raport](../sdk-spike-report.md)) |
 | D02 | [Scheletul repo-ului și CI](d02-repo-skeleton.md) | ✅ Completat |
 | D03 | [Clientul API și autentificarea](d03-api-client-auth.md) | ✅ Completat |
-| D04 | [Stocarea offline și sincronizarea](d04-offline-storage-sync.md) | ⏳ Următorul |
-| D05 | [Lista misiunilor și descărcarea](d05-mission-list-download.md) | ☐ |
+| D04 | [Stocarea offline și sincronizarea](d04-offline-storage-sync.md) | ✅ Completat |
+| D05 | [Lista misiunilor și descărcarea](d05-mission-list-download.md) | ⏳ Următorul |
 | D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ☐ |
 | D07 | [Executorul de misiune](d07-mission-executor.md) | ☐ |
 | D08 | [Stratul de siguranță](d08-safety.md) | ☐ |
@@ -74,6 +74,26 @@ commit + push, apoi actualizarea acestui fișier.
   prin `setFlatMode(PHOTO_SINGLE)` când `camera.isFlatCameraModeSupported()` (patch în sample),
   după care `Shoot Single Photo` afișează `Success` în sub 1 s (2–3 încercări). De confirmat
   explicit fișierul pe SD.
+- **D04:** `core:data` a devenit modul Android (Room 2.6.1 + WorkManager 2.9.1); `core:model`
+  și `core:mission` rămân JVM pure, iar testele din `core:data` rulează cu JUnit 4 + Robolectric
+  (JUnit 5 rămâne pe modulele JVM). Baza Room `droneapp.db` (v1) are tabelele `mission`
+  (JSON complet, `sha256`, `downloadedAt`, `flownSyncedAt` pentru retenție), `mission_run`
+  (`localId`, `missionId`, `status`, `lastPointIndex`, `serverRunId`, `startedAt`, `finishedAt`,
+  `finalSyncedAt`) și `run_event_outbox` (`id` autoincrement pentru ordine, `eventId` UUID v7
+  unic, tip, timestamp, `pointIndex`, `filename`, `detailsJson`, `sentAt`). `RunRepository`
+  expune `Flow` pentru misiuni, run-uri și outbox și oferă `saveMission`, `createRun`,
+  `appendEvent`/`appendEvents`, `finishRun` și `purgeExpired` (90 de zile pentru misiunile
+  zborate și evenimentele trimise). `RunSyncEngine` creează run-ul pe server dacă lipsește,
+  trimite evenimentele în loturi de maximum 200, marchează `sentAt` doar după confirmare,
+  trimite `PATCH` final (`completed`/`aborted`/`partial`) și setează `flownSyncedAt`.
+  `RunSyncWorker` (CoroutineWorker) rulează sincronizarea, iar `SyncScheduler` enqueue-uiește
+  muncă unică cu constrângerea `NetworkType.CONNECTED`; `DroneApplication` inițializează
+  `SyncEnvironment` cu baza Room și credențialele din `SecureSettingsStore`. Clientul API are
+  acum `startMissionRun`, `sendRunEvents` și `finishMissionRun`. Teste noi (10 în `core:data`):
+  outbox în ordine + UUID v7, `appendEvents`/`finishRun`, retenție 90 zile, server căzut fără
+  marcare + revenire cu trimitere unică, 5.000 de evenimente în 25 de loturi fără duplicate,
+  repornire la mijlocul sincronizării cu retrimitere idempotentă (200 duplicate pe server,
+  450 unice) și `PATCH` final. `gateD0` rulează acum și `:core:data:testDebugUnitTest` și trece.
 - **D03:** contractul DroneAPI sincronizat din repo-ul local (commit `509a549`, OpenAPI 0.0.1,
   cu rutele `missions` / `mission-runs`) prin `scripts/api-sync.sh`; scriptul acceptă `API_DIR`,
   `API_SPEC`, `API_REF` sau căutare locală, folosește `openapi-generator-cli` 7.10.0 (Kotlin,

@@ -3,24 +3,24 @@ package ro.agridrone.core.data.api
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
 
 class DroneApiClientTest {
     private lateinit var server: MockWebServer
 
-    @BeforeEach
+    @Before
     fun setUp() {
         server = MockWebServer()
         server.start()
     }
 
-    @AfterEach
+    @After
     fun tearDown() {
         runCatching { server.shutdown() }
     }
@@ -120,7 +120,7 @@ class DroneApiClientTest {
         )
 
         val error =
-            assertThrows<ApiError> {
+            assertThrows(ApiError::class.java) {
                 runBlocking { client().readyMissions() }
             }
 
@@ -135,7 +135,7 @@ class DroneApiClientTest {
         server.shutdown()
 
         val error =
-            assertThrows<NetworkError> {
+            assertThrows(NetworkError::class.java) {
                 runBlocking {
                     DroneApiClient(baseUrl = unavailableUrl, bearerToken = "dev-token").health()
                 }
