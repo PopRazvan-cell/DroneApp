@@ -1,7 +1,7 @@
 # Starea implementării
 
-**Ultima actualizare:** 2026-12-26
-**Pas curent:** **D03 — Clientul API și autentificarea** (următorul; contractul DroneAPI pentru misiuni lipsește încă)
+**Ultima actualizare:** 2026-12-29
+**Pas curent:** **D04 — Stocarea offline și sincronizarea** (următorul)
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -22,8 +22,8 @@ commit + push, apoi actualizarea acestui fișier.
 |---|---|---|
 | D01 | [Verificarea SDK-ului (go / no-go)](d01-sdk-spike.md) | ✅ Completat (GO asumat — [raport](../sdk-spike-report.md)) |
 | D02 | [Scheletul repo-ului și CI](d02-repo-skeleton.md) | ✅ Completat |
-| D03 | [Clientul API și autentificarea](d03-api-client-auth.md) | ⏳ Următorul |
-| D04 | [Stocarea offline și sincronizarea](d04-offline-storage-sync.md) | ☐ |
+| D03 | [Clientul API și autentificarea](d03-api-client-auth.md) | ✅ Completat |
+| D04 | [Stocarea offline și sincronizarea](d04-offline-storage-sync.md) | ⏳ Următorul |
 | D05 | [Lista misiunilor și descărcarea](d05-mission-list-download.md) | ☐ |
 | D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ☐ |
 | D07 | [Executorul de misiune](d07-mission-executor.md) | ☐ |
@@ -74,13 +74,25 @@ commit + push, apoi actualizarea acestui fișier.
   prin `setFlatMode(PHOTO_SINGLE)` când `camera.isFlatCameraModeSupported()` (patch în sample),
   după care `Shoot Single Photo` afișează `Success` în sub 1 s (2–3 încercări). De confirmat
   explicit fișierul pe SD.
-- **D03 — verificare DroneAPI (2026-12-26):** repo-ul `PopRazvan-cell/DroneAPI` este la
-  `64611a4` (OpenAPI v0.0.1), iar API-ul care rulează pe `:7100` răspunde `ok` la
-  `/api/v1/healthz`; `openapi.json` are 18 căi, dar **nu** conține rutele `missions` /
-  `mission-runs` din `api-changes.md` §2. În DroneAPI, pașii 06–13 și 14 (planificatorul de
-  misiuni) sunt încă neîncepuți (`STATUS.md` al lor are pasul 06 ca următor). Pentru D03 se poate
-  lucra cu `MockWebServer` / stub-uri pentru `/missions`, urmând ca integrarea reală cu
-  `GET /missions?status=ready` să se facă după extinderea DroneAPI și regenerarea `openapi.json`.
+- **D03:** contractul DroneAPI sincronizat din repo-ul local (commit `509a549`, OpenAPI 0.0.1,
+  cu rutele `missions` / `mission-runs`) prin `scripts/api-sync.sh`; scriptul acceptă `API_DIR`,
+  `API_SPEC`, `API_REF` sau căutare locală, folosește `openapi-generator-cli` 7.10.0 (Kotlin,
+  `jvm-retrofit2`, `kotlinx_serialization`, coroutines) și normalizează determinist modelele
+  generate (`@Contextual` eliminat, `Any` → `JsonElement`, UUID/date → `String`, BigDecimal →
+  `Double`) pentru că generatorul 7.10 nu produce cod kotlinx.serialization valid pentru OpenAPI
+  3.1. Clientul generat este în `core:data` (exclus de la ktlint/detekt), iar `DroneApiClient`
+  expune `health()` și `readyMissions()` (status `ready`), trimite `Authorization: Bearer` prin
+  schema generată `DevToken`, transformă răspunsurile non-2xx `problem+json` în
+  `ApiError(status, title, detail)` și erorile de rețea în `NetworkError`. `app` are ecran de
+  setări cu URL API și token `dev-token`, tokenul salvat în `EncryptedSharedPreferences`
+  (`MasterKey` AES256_GCM), navigare Misiuni/Setări și ecranul Misiuni care apelează
+  `/healthz` + `/missions?status=ready` și afișează starea serverului și misiunile. Cleartext HTTP
+  este permis numai în debug (`src/debug/res/xml/network_security_config.xml`), iar release-ul
+  are `cleartextTrafficPermitted=false`. Teste `MockWebServer`: header Authorization, parsare
+  health, `/missions?status=ready` cu parametrii `limit`/`offset`, 404 problem+json → `ApiError`,
+  eroare de rețea → `NetworkError` (4/4 trec). Verificat live pe API-ul local:
+  `/api/v1/healthz` și `/api/v1/missions?status=ready` răspund 200 cu `Bearer dev-token`
+  (listă ready goală). `./gradlew gateD0` trece.
 - **Mediu:** proiectul de pe server este în `/opt/DroneApp`; Android SDK este în `/opt/android-sdk`
   (Platform 33 și 34, Build Tools 30.0.2 și 34.0.0); JDK 11 și 17 sunt instalate în
   `/usr/lib/jvm`. Build-ul aplicației folosește JDK 17.

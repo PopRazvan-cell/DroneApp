@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
+import ro.agridrone.droneapp.settings.SettingsScreen
 import ro.agridrone.droneapp.ui.MissionsScreen
 
 @AndroidEntryPoint
@@ -39,7 +40,14 @@ private fun DroneAppNavHost() {
         startDestination = "missions",
     ) {
         composable("missions") {
-            MissionsScreen()
+            MissionsScreen(
+                onOpenSettings = { navController.navigate("settings") },
+            )
+        }
+        composable("settings") {
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }
