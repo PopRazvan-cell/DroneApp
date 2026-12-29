@@ -6,7 +6,12 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
 import retrofit2.Response
+import retrofit2.Retrofit
+import retrofit2.http.GET
+import retrofit2.http.Path
+import retrofit2.http.Query
 import ro.agridrone.core.data.api.generated.api.MetaApi
 import ro.agridrone.core.data.api.generated.api.MissionsApi
 import ro.agridrone.core.data.api.generated.infrastructure.ApiClient
@@ -28,15 +33,23 @@ class DroneApiClient(
     bearerToken: String,
     httpClientBuilder: OkHttpClient.Builder = defaultHttpClientBuilder(),
 ) {
+    private val normalizedBaseUrl = normalizeBaseUrl(baseUrl)
     private val apiClient =
         ApiClient(
-            baseUrl = normalizeBaseUrl(baseUrl),
+            baseUrl = normalizedBaseUrl,
             okHttpClientBuilder = httpClientBuilder,
             authName = AUTH_NAME,
             bearerToken = bearerToken,
         )
     private val metaApi = apiClient.createService(MetaApi::class.java)
     private val missionsApi = apiClient.createService(MissionsApi::class.java)
+    private val rawMissionsApi =
+        Retrofit
+            .Builder()
+            .baseUrl(normalizedBaseUrl)
+            .client(rawHttpClient(bearerToken))
+            .build()
+            .create(MissionRawApi::class.java)
 
     suspend fun health(): HealthResponse = execute { metaApi.healthzApiV1HealthzGet() }
 
@@ -51,6 +64,15 @@ class DroneApiClient(
                 offset = offset,
             )
         }
+
+    suspend fun downloadMissionJson(missionId: String): String {
+        val response = callOrNetworkError { rawMissionsApi.getMissionJson(missionId, FORMAT_JSON) }
+        if (!response.isSuccessful) {
+            throw response.toApiError()
+        }
+        return response.body()?.string()
+            ?: throw ApiError(response.code(), "Răspuns gol", "Serverul a trimis o misiune fără conținut.")
+    }
 
     suspend fun startMissionRun(
         missionId: String,
@@ -120,7 +142,16 @@ class DroneApiClient(
     companion object {
         private const val AUTH_NAME = "DevToken"
         private const val READY_STATUS = "ready"
+        private const val FORMAT_JSON = "json"
     }
+}
+
+internal interface MissionRawApi {
+    @GET("api/v1/missions/{mission_id}")
+    suspend fun getMissionJson(
+        @Path("mission_id") missionId: String,
+        @Query("format") format: String,
+    ): Response<ResponseBody>
 }
 
 private fun parseProblem(rawBody: String?): Pair<String, String>? {
@@ -169,3 +200,19 @@ private fun defaultHttpClientBuilder(): OkHttpClient.Builder =
         .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+
+private fun rawHttpClient(bearerToken: String): OkHttpClient =
+    defaultHttpClientBuilder()
+        .addInterceptor { chain ->
+            val request =
+                if (bearerToken.isBlank()) {
+                    chain.request()
+                } else {
+                    chain
+                        .request()
+                        .newBuilder()
+                        .header("Authorization", "Bearer $bearerToken")
+                        .build()
+                }
+            chain.proceed(request)
+        }.build()

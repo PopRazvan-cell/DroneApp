@@ -1,0 +1,124 @@
+package ro.agridrone.droneapp.map
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import dagger.hilt.android.qualifiers.ApplicationContext
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.offline.OfflineManager
+import org.maplibre.android.offline.OfflineRegion
+import org.maplibre.android.offline.OfflineRegionError
+import org.maplibre.android.offline.OfflineRegionStatus
+import org.maplibre.android.offline.OfflineTilePyramidRegionDefinition
+import ro.agridrone.core.mission.MissionPlan
+import javax.inject.Inject
+import javax.inject.Singleton
+
+sealed interface OfflineMapDownloadState {
+    data class Downloading(
+        val completedResources: Long,
+        val requiredResources: Long,
+    ) : OfflineMapDownloadState
+
+    data object Complete : OfflineMapDownloadState
+
+    data class Failed(
+        val message: String,
+    ) : OfflineMapDownloadState
+}
+
+@Singleton
+class OfflineMapDownloader
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+    ) {
+        private val mainHandler = Handler(Looper.getMainLooper())
+
+        fun download(
+            mission: MissionPlan,
+            onState: (OfflineMapDownloadState) -> Unit,
+        ) {
+            mainHandler.post {
+                startDownload(mission, onState)
+            }
+        }
+
+        private fun startDownload(
+            mission: MissionPlan,
+            onState: (OfflineMapDownloadState) -> Unit,
+        ) {
+            val bounds =
+                runCatching { boundsFor(mission) }.getOrElse { error ->
+                    onState(OfflineMapDownloadState.Failed("Nu pot calcula zona hărții: ${error.message}"))
+                    return
+                }
+            val pixelRatio = context.resources.displayMetrics.density.coerceIn(MIN_PIXEL_RATIO, MAX_PIXEL_RATIO)
+            val definition =
+                OfflineTilePyramidRegionDefinition(
+                    OfflineMapConfig.STYLE_URL,
+                    bounds,
+                    OfflineMapConfig.MIN_OFFLINE_ZOOM,
+                    OfflineMapConfig.MAX_OFFLINE_ZOOM,
+                    pixelRatio,
+                )
+            OfflineManager.getInstance(context).createOfflineRegion(
+                definition,
+                mission.missionId.toByteArray(Charsets.UTF_8),
+                object : OfflineManager.CreateOfflineRegionCallback {
+                    override fun onCreate(offlineRegion: OfflineRegion) {
+                        offlineRegion.setObserver(
+                            object : OfflineRegion.OfflineRegionObserver {
+                                override fun onStatusChanged(status: OfflineRegionStatus) {
+                                    if (status.isComplete && status.requiredResourceCount > 0L) {
+                                        onState(OfflineMapDownloadState.Complete)
+                                        offlineRegion.setObserver(null)
+                                    } else {
+                                        onState(
+                                            OfflineMapDownloadState.Downloading(
+                                                completedResources = status.completedResourceCount,
+                                                requiredResources = status.requiredResourceCount,
+                                            ),
+                                        )
+                                    }
+                                }
+
+                                override fun onError(error: OfflineRegionError) {
+                                    onState(OfflineMapDownloadState.Failed(error.message))
+                                }
+
+                                override fun mapboxTileCountLimitExceeded(limit: Long) {
+                                    onState(
+                                        OfflineMapDownloadState.Failed(
+                                            "Limita de tile-uri offline a fost atinsă ($limit).",
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                    }
+
+                    override fun onError(error: String) {
+                        onState(OfflineMapDownloadState.Failed(error))
+                    }
+                },
+            )
+        }
+
+        private fun boundsFor(mission: MissionPlan): LatLngBounds {
+            val builder = LatLngBounds.Builder()
+            mission.geofence.rings.flatten().forEach { point ->
+                builder.include(LatLng(point.lat, point.lon))
+            }
+            mission.photoPoints.forEach { point ->
+                builder.include(LatLng(point.lat, point.lon))
+            }
+            return builder.build()
+        }
+
+        private companion object {
+            const val MIN_PIXEL_RATIO = 1f
+            const val MAX_PIXEL_RATIO = 2f
+        }
+    }

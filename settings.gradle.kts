@@ -10,6 +10,14 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Mirror Maven Central pentru artefactele Robolectric (runtime-ul Android este mare
+        // și descărcarea directă din Maven Central este rate-limitată frecvent).
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+            content {
+                includeGroup("org.robolectric")
+            }
+        }
         mavenCentral()
     }
 }

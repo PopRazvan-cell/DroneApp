@@ -2,11 +2,15 @@ package ro.agridrone.droneapp.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,12 +23,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import ro.agridrone.droneapp.missions.MissionListItem
 import ro.agridrone.droneapp.missions.MissionsUiState
 import ro.agridrone.droneapp.missions.MissionsViewModel
+import java.util.Locale
 
 @Composable
 fun MissionsScreen(
     onOpenSettings: () -> Unit,
+    onOpenMission: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MissionsViewModel = hiltViewModel(),
 ) {
@@ -38,13 +45,15 @@ fun MissionsScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         MissionsHeader(onOpenSettings = onOpenSettings)
-        MissionsContent(
+        MissionsBody(
             state = state,
             onOpenSettings = onOpenSettings,
+            onOpenMission = onOpenMission,
+            onDownload = viewModel::download,
             onRefresh = viewModel::refresh,
         )
     }
@@ -68,9 +77,11 @@ private fun MissionsHeader(onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun MissionsContent(
+private fun ColumnScope.MissionsBody(
     state: MissionsUiState,
     onOpenSettings: () -> Unit,
+    onOpenMission: (String) -> Unit,
+    onDownload: (String) -> Unit,
     onRefresh: () -> Unit,
 ) {
     if (!state.configured) {
@@ -83,10 +94,18 @@ private fun MissionsContent(
 
     if (state.loading) {
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        Text("Se încarcă datele de la server...")
+        Text("Se încarcă misiunile de la server...")
     }
 
     state.error?.let { error ->
+        Text(
+            text = error,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+
+    state.downloadError?.let { error ->
         Text(
             text = error,
             color = MaterialTheme.colorScheme.error,
@@ -98,18 +117,83 @@ private fun MissionsContent(
         Text("Server: $status (v${state.serverVersion.orEmpty()})")
     }
 
-    if (!state.loading && state.error == null) {
-        Text("Misiuni gata de zbor: ${state.total}")
-        if (state.missions.isEmpty()) {
-            Text("Nu există misiuni cu statusul ready.")
-        } else {
-            state.missions.forEach { mission ->
-                Text("• ${mission.name}")
-            }
+    Text("Misiuni gata de zbor: ${state.missions.size}")
+    if (state.missions.isEmpty() && !state.loading && state.error == null) {
+        Text("Nu există misiuni cu statusul ready.")
+    }
+
+    LazyColumn(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(state.missions, key = { it.id }) { mission ->
+            MissionCard(
+                mission = mission,
+                downloadingMissionId = state.downloadingMissionId,
+                onDownload = onDownload,
+                onOpenMission = onOpenMission,
+            )
         }
     }
 
     Button(onClick = onRefresh) {
         Text("Reîncarcă")
     }
+}
+
+@Composable
+private fun MissionCard(
+    mission: MissionListItem,
+    downloadingMissionId: String?,
+    onDownload: (String) -> Unit,
+    onOpenMission: (String) -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = mission.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                if (mission.downloaded) {
+                    Text(
+                        text = "Disponibil offline",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            Text("Parcelă: ${mission.parcelId.ifBlank { "-" }}")
+            Text(
+                "Durată: ${formatDuration(mission.durationMin)} · " +
+                    "Poze: ${mission.photos ?: "-"} · Baterii: ${mission.batteries ?: "-"}",
+            )
+            mission.offlineStatus?.let { status ->
+                Text(
+                    text = status,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (mission.downloaded) {
+                Button(onClick = { onOpenMission(mission.id) }) {
+                    Text("Deschide harta")
+                }
+            } else {
+                Button(
+                    onClick = { onDownload(mission.id) },
+                    enabled = downloadingMissionId == null,
+                ) {
+                    Text(if (downloadingMissionId == mission.id) "Se descarcă..." else "Descarcă")
+                }
+            }
+        }
+    }
+}
+
+private fun formatDuration(durationMin: Double?): String {
+    return durationMin?.let { String.format(Locale.US, "%.1f min", it) } ?: "-"
 }

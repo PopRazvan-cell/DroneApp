@@ -102,6 +102,20 @@ class DroneApiClientTest {
     }
 
     @Test
+    fun downloadMissionJsonReturnsRawBodyWithFormatAndAuth() {
+        val body = """{"format_version":1,"sha256":"abc"}"""
+        server.enqueue(jsonResponse(body))
+
+        val raw = runBlocking { client().downloadMissionJson("mission-uuid") }
+        val request = server.takeRequest()
+
+        assertEquals(body, raw)
+        assertEquals("/api/v1/missions/mission-uuid", request.requestUrl?.encodedPath)
+        assertEquals("json", request.requestUrl?.queryParameter("format"))
+        assertEquals("Bearer dev-token", request.getHeader("Authorization"))
+    }
+
+    @Test
     fun problemJson404BecomesApiErrorWithDetail() {
         server.enqueue(
             MockResponse()

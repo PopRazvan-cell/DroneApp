@@ -2,6 +2,7 @@ package ro.agridrone.droneapp
 
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
+import org.maplibre.android.MapLibre
 import ro.agridrone.core.data.api.DroneApiClientFactory
 import ro.agridrone.core.data.db.DroneDatabase
 import ro.agridrone.core.data.sync.ApiCredentials
@@ -19,6 +20,7 @@ class DroneApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        MapLibre.getInstance(this)
         SyncEnvironment.initialize(
             database = DroneDatabase.getInstance(this),
             credentialsProvider = {

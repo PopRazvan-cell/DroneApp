@@ -135,6 +135,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.security.crypto)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.maplibre.android)
     // Resursele AAR-ului DJI referă atribute din AppCompat și ConstraintLayout.
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)

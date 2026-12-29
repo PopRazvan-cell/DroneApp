@@ -1,7 +1,7 @@
 # Starea implementării
 
 **Ultima actualizare:** 2026-12-29
-**Pas curent:** **D05 — Lista misiunilor și descărcarea** (următorul)
+**Pas curent:** **D05 — verificare manuală pe telefon (mod avion)** înainte de D06
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -24,7 +24,7 @@ commit + push, apoi actualizarea acestui fișier.
 | D02 | [Scheletul repo-ului și CI](d02-repo-skeleton.md) | ✅ Completat |
 | D03 | [Clientul API și autentificarea](d03-api-client-auth.md) | ✅ Completat |
 | D04 | [Stocarea offline și sincronizarea](d04-offline-storage-sync.md) | ✅ Completat |
-| D05 | [Lista misiunilor și descărcarea](d05-mission-list-download.md) | ⏳ Următorul |
+| D05 | [Lista misiunilor și descărcarea](d05-mission-list-download.md) | 🔧 Implementat; test manual în mod avion rămas |
 | D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ☐ |
 | D07 | [Executorul de misiune](d07-mission-executor.md) | ☐ |
 | D08 | [Stratul de siguranță](d08-safety.md) | ☐ |
@@ -74,6 +74,22 @@ commit + push, apoi actualizarea acestui fișier.
   prin `setFlatMode(PHOTO_SINGLE)` când `camera.isFlatCameraModeSupported()` (patch în sample),
   după care `Shoot Single Photo` afișează `Success` în sub 1 s (2–3 încercări). De confirmat
   explicit fișierul pe SD.
+- **D05:** validarea misiunii este cod Kotlin pur în `core:mission`: `MissionPlan`/modele,
+  `MissionHash` (JSON canonic cu chei sortate, separatori fără spații, UTF-8; hash SHA-256 fără
+  `sha256`, verificat pe un fixture real produs de DroneAPI cu hash
+  `99a90ed134f175e59117b814b7f7421c8af637c51756eb0a451dca96c84dd9a4`) și `MissionValidator`
+  (respinge `format_version` necunoscut cu mesajul „Actualizează aplicația”, hash greșit și puncte
+  foto în afara geofence-ului; point-in-polygon cu suport pentru găuri). 4 teste JVM în
+  `core:mission`. `DroneApiClient.downloadMissionJson` aduce JSON-ul brut de la
+  `GET /missions/{id}?format=json`. `app`: ecranul Misiuni afișează misiunile `ready` de pe server
+  și misiunile descărcate local (marcate „Disponibil offline”), cu nume, parcelă, durată, poze,
+  baterii; descărcarea validează, salvează în Room și pornește descărcarea hărții offline.
+  Previzualizarea folosește MapLibre 11.0.0 (`MissionDetailScreen`/`MissionMapView`) cu geofence,
+  linii pe leg-uri, puncte foto și culori diferite pe baterii; `OfflineMapDownloader` salvează
+  regiunea de tile-uri pentru stilul MapLibre demo, zoom 14–18, pe bounds-ul misiunii.
+  `DroneApiClientTest` are acum 5 teste (inclusiv descărcarea brută), total 11 în `core:data`.
+  `./gradlew gateD0` trece. Testul manual pe telefon în mod avion (misiune descărcată, hartă
+  vizibilă) rămâne de făcut.
 - **D04:** `core:data` a devenit modul Android (Room 2.6.1 + WorkManager 2.9.1); `core:model`
   și `core:mission` rămân JVM pure, iar testele din `core:data` rulează cu JUnit 4 + Robolectric
   (JUnit 5 rămâne pe modulele JVM). Baza Room `droneapp.db` (v1) are tabelele `mission`

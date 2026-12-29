@@ -8,11 +8,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import dagger.hilt.android.AndroidEntryPoint
 import ro.agridrone.droneapp.settings.SettingsScreen
+import ro.agridrone.droneapp.ui.MissionDetailScreen
 import ro.agridrone.droneapp.ui.MissionsScreen
 
 @AndroidEntryPoint
@@ -42,10 +45,19 @@ private fun DroneAppNavHost() {
         composable("missions") {
             MissionsScreen(
                 onOpenSettings = { navController.navigate("settings") },
+                onOpenMission = { missionId -> navController.navigate("mission/$missionId") },
             )
         }
         composable("settings") {
             SettingsScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(
+            route = "mission/{missionId}",
+            arguments = listOf(navArgument("missionId") { type = NavType.StringType }),
+        ) {
+            MissionDetailScreen(
                 onBack = { navController.popBackStack() },
             )
         }
