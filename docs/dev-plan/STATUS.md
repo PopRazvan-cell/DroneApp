@@ -92,7 +92,9 @@ commit + push, apoi actualizarea acestui fișier.
   health, `/missions?status=ready` cu parametrii `limit`/`offset`, 404 problem+json → `ApiError`,
   eroare de rețea → `NetworkError` (4/4 trec). Verificat live pe API-ul local:
   `/api/v1/healthz` și `/api/v1/missions?status=ready` răspund 200 cu `Bearer dev-token`
-  (listă ready goală). `./gradlew gateD0` trece.
+  (listă ready goală). `./gradlew gateD0` trece. Verificat și din aplicația de pe telefon:
+  cu URL `http://192.168.31.15:7100` și token `dev-token`, ecranul Misiuni afișează
+  `Server: ok (v0.0.1)` și `Misiuni gata de zbor: 0`.
 - **Mediu:** proiectul de pe server este în `/opt/DroneApp`; Android SDK este în `/opt/android-sdk`
   (Platform 33 și 34, Build Tools 30.0.2 și 34.0.0); JDK 11 și 17 sunt instalate în
   `/usr/lib/jvm`. Build-ul aplicației folosește JDK 17.
