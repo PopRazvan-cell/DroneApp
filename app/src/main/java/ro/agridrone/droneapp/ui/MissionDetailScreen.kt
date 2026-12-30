@@ -98,5 +98,10 @@ private fun MissionDetailContent(mission: MissionPlan) {
                     .weight(1f)
                     .padding(top = 12.dp),
         )
+        Text(
+            text = "Fond hartă: © Esri — Maxar, Earthstar Geographics",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
     }
 }

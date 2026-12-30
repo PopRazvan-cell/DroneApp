@@ -86,7 +86,7 @@ commit + push, apoi actualizarea acestui fișier.
   baterii; descărcarea validează, salvează în Room și pornește descărcarea hărții offline.
   Previzualizarea folosește MapLibre 11.0.0 (`MissionDetailScreen`/`MissionMapView`) cu geofence,
   linii pe leg-uri, puncte foto și culori diferite pe baterii; `OfflineMapDownloader` salvează
-  regiunea de tile-uri pentru stilul local `asset://map_style.json` (raster OSM), zoom 14–18,
+  regiunea de tile-uri pentru stilul local `asset://map_style.json` (raster Esri World Imagery), zoom 14–18,
   pe bounds-ul misiunii; regiunea este pornită explicit cu `setDownloadState(STATE_ACTIVE)` și
   oprită la finalizare, iar misiunile deja descărcate au buton „Descarcă harta offline” până
   când regiunea offline e gata.
