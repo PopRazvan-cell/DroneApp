@@ -64,6 +64,10 @@ commit + push, apoi actualizarea acestui fișier.
   DJI la deschidere: starea SDK/produs este într-un `DjiSdkState` pur Kotlin, `DjiMini2Controller`
   se creează abia la apăsarea butonului (prin `Provider`), iar `FpvView` se compune doar după
   apăsarea „Pornește video FPV”; marcatorii din `CrashLogger` acoperă pornirea SDK și pornirea FPV.
+  Testul pe telefon a arătat cauza reală: `NoClassDefFoundError` pentru clasele DJI protejate —
+  lipsea `com.cySdkyc.clx.Helper.install(this)` din `DroneApplication.attachBaseContext`, necesar
+  pentru deșifrarea/încărcarea claselor SDK DJI 4.18. În 0.6.3 `Helper.install` este apelat în
+  `attachBaseContext`, iar `DjiSdkManager.initialize(this)` a fost reactivat la pornire.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`
   (9 verificări: misiune validă, altitudine ≤ max_altitude ≤ 120 m, GPS ≥ 10 sateliți, Home
   înregistrat, baterie ≥ 90% la start sau ≥ pragul misiunii la reluare, geofence/100 m,
