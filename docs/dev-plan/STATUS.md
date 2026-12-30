@@ -1,7 +1,7 @@
 # Starea implementării
 
-**Ultima actualizare:** 2026-12-29
-**Pas curent:** **D05 — verificare manuală pe telefon (mod avion)** înainte de D06
+**Ultima actualizare:** 2026-12-30
+**Pas curent:** **D06 — `DroneController` și simulatorul**
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -24,8 +24,8 @@ commit + push, apoi actualizarea acestui fișier.
 | D02 | [Scheletul repo-ului și CI](d02-repo-skeleton.md) | ✅ Completat |
 | D03 | [Clientul API și autentificarea](d03-api-client-auth.md) | ✅ Completat |
 | D04 | [Stocarea offline și sincronizarea](d04-offline-storage-sync.md) | ✅ Completat |
-| D05 | [Lista misiunilor și descărcarea](d05-mission-list-download.md) | 🔧 Implementat; test manual în mod avion rămas |
-| D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ☐ |
+| D05 | [Lista misiunilor și descărcarea](d05-mission-list-download.md) | ✅ Completat |
+| D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ⏳ Următorul |
 | D07 | [Executorul de misiune](d07-mission-executor.md) | ☐ |
 | D08 | [Stratul de siguranță](d08-safety.md) | ☐ |
 | D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | ☐ |
@@ -91,8 +91,11 @@ commit + push, apoi actualizarea acestui fișier.
   oprită la finalizare, iar misiunile deja descărcate au buton „Descarcă harta offline” până
   când regiunea offline e gata.
   `DroneApiClientTest` are acum 5 teste (inclusiv descărcarea brută), total 11 în `core:data`.
-  `./gradlew gateD0` trece. Testul manual pe telefon în mod avion (misiune descărcată, hartă
-  vizibilă) rămâne de făcut.
+  `./gradlew gateD0` trece. Test manual pe telefon (2026-12-30): descărcarea hărții offline
+  se termină rapid, iar în modul avion misiunea se deschide și harta satelitară Esri cu
+  geofence-ul, liniile și punctele foto este vizibilă. Stilul hărții este găzduit la
+  `https://agridrone.binarysquad.club/map_style.json`, iar APK-ul publicat păstrează numele
+  fix `droneapp.apk` (QR: `droneapp-qr.png?v=<versionName>`).
 - **D04:** `core:data` a devenit modul Android (Room 2.6.1 + WorkManager 2.9.1); `core:model`
   și `core:mission` rămân JVM pure, iar testele din `core:data` rulează cu JUnit 4 + Robolectric
   (JUnit 5 rămâne pe modulele JVM). Baza Room `droneapp.db` (v1) are tabelele `mission`

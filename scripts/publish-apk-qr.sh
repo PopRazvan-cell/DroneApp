@@ -64,10 +64,12 @@ if docker image inspect droneapp-tools >/dev/null 2>&1; then
     fi
 fi
 
-APK_NAME="droneapp-${VERSION_NAME}.apk"
-QR_NAME="droneapp-${VERSION_NAME}-qr.png"
-APK_URL="https://agridrone.binarysquad.club/downloads/${APK_NAME}"
-QR_URL="https://agridrone.binarysquad.club/downloads/${QR_NAME}"
+# Nume fixe pentru fișiere: aplicația și APK-ul nu își schimbă numele între versiuni.
+# Query-ul ?v=... doar evită cache-ul browserului; fișierul descărcat rămâne droneapp.apk.
+APK_NAME="droneapp.apk"
+QR_NAME="droneapp-qr.png"
+APK_URL="https://agridrone.binarysquad.club/downloads/${APK_NAME}?v=${VERSION_NAME}"
+QR_URL="https://agridrone.binarysquad.club/downloads/${QR_NAME}?v=${VERSION_NAME}"
 QR_TMP="/tmp/opencode/${QR_NAME}"
 
 mkdir -p /tmp/opencode
@@ -98,7 +100,7 @@ docker exec --user root \
         set -eu
         mkdir -p /usr/share/nginx/html/downloads
         find /usr/share/nginx/html/downloads -maxdepth 1 -type f \
-            \( -name "droneapp-*.apk" -o -name "droneapp-*-qr.png" \) \
+            \( -name "droneapp*.apk" -o -name "droneapp*-qr.png" \) \
             ! -name "$APK_NAME" ! -name "$QR_NAME" -delete
         mv "/tmp/$APK_NAME" "/usr/share/nginx/html/downloads/$APK_NAME"
         mv "/tmp/$QR_NAME" "/usr/share/nginx/html/downloads/$QR_NAME"

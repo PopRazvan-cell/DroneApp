@@ -7,7 +7,7 @@ Aplicația Android (Kotlin, DJI MSDK v4) care execută pe DJI Mini 2 misiunile p
 - Pașii D01–D15: [docs/dev-plan/00-README.md](docs/dev-plan/00-README.md)
 - Ce trebuie adăugat în DroneAPI: [docs/dev-plan/api-changes.md](docs/dev-plan/api-changes.md)
 
-Faza curentă: D1 — tot zborul, fără dronă (D05 implementat; urmează testul manual offline pe telefon, apoi D06), după D01 GO asumat și D02–D04 completate. Starea detaliată: `docs/dev-plan/STATUS.md`.
+Faza curentă: D1 — tot zborul, fără dronă (D05 completat, inclusiv testul manual offline; urmează D06), după D01 GO asumat și D02–D04 completate. Starea detaliată: `docs/dev-plan/STATUS.md`.
 
 Reguli:
 - Numai modulul `drone:dji` importă clase DJI. Zborul se testează pe `drone:sim`.
@@ -17,5 +17,9 @@ Reguli:
   (construiește APK-ul cu cheia reală, îl urcă în DroneWeb și generează codul QR) și
   include în răspuns linkul APK, linkul codului QR și imaginea Markdown a codului QR,
   ca utilizatorul să scaneze și să instaleze imediat versiunea nouă.
+- Păstrează numele aplicației `DroneApp`, package-ul `ro.agridrone.droneapp` și numele
+  fișierului publicat `droneapp.apk` (respectiv `droneapp-qr.png`); între versiuni crește
+  doar `versionCode`/`versionName`, ca utilizatorul să instaleze peste aplicația existentă
+  fără dezinstalare. Query-ul `?v=<versionName>` din URL/QR este doar pentru cache-busting.
 
 Comenzi: `./gradlew test` · `./gradlew gateD1` · `./gradlew assembleDebug`
