@@ -371,6 +371,14 @@ class SimulatedDroneController(
         }
     }
 
+    fun replaceBattery(pct: Double = 100.0) {
+        synchronized(lock) {
+            batteryPct = pct.coerceIn(MIN_BATTERY_PCT, MAX_BATTERY_PCT)
+            lowBatteryEmitted = false
+            publishTelemetry(clock.nowMs())
+        }
+    }
+
     fun injectPilotOverride(reason: String = "Pilot override") {
         synchronized(lock) {
             val now = clock.nowMs()

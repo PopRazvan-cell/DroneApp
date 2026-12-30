@@ -7,7 +7,7 @@ Aplicația Android (Kotlin, DJI MSDK v4) care execută pe DJI Mini 2 misiunile p
 - Pașii D01–D15: [docs/dev-plan/00-README.md](docs/dev-plan/00-README.md)
 - Ce trebuie adăugat în DroneAPI: [docs/dev-plan/api-changes.md](docs/dev-plan/api-changes.md)
 
-Faza curentă: D1 — tot zborul, fără dronă (D05 și D06 completate; urmează D07), după D01 GO asumat și D02–D04 completate. Starea detaliată: `docs/dev-plan/STATUS.md`.
+Faza curentă: D1 — tot zborul, fără dronă (D05–D07 completate; urmează D08), după D01 GO asumat și D02–D04 completate. Starea detaliată: `docs/dev-plan/STATUS.md`.
 
 Reguli:
 - Numai modulul `drone:dji` importă clase DJI. Zborul se testează pe `drone:sim`.

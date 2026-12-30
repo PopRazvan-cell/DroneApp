@@ -48,6 +48,7 @@ detekt {
 
 dependencies {
     implementation(project(":core:model"))
+    implementation(project(":core:mission"))
     implementation(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.json)
     implementation(libs.okhttp.logging)

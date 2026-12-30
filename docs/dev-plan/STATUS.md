@@ -1,7 +1,7 @@
 # Starea implementării
 
 **Ultima actualizare:** 2026-12-30
-**Pas curent:** **D07 — Executorul de misiune**
+**Pas curent:** **D08 — Stratul de siguranță**
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -26,8 +26,8 @@ commit + push, apoi actualizarea acestui fișier.
 | D04 | [Stocarea offline și sincronizarea](d04-offline-storage-sync.md) | ✅ Completat |
 | D05 | [Lista misiunilor și descărcarea](d05-mission-list-download.md) | ✅ Completat |
 | D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ✅ Completat |
-| D07 | [Executorul de misiune](d07-mission-executor.md) | ⏳ Următorul |
-| D08 | [Stratul de siguranță](d08-safety.md) | ☐ |
+| D07 | [Executorul de misiune](d07-mission-executor.md) | ✅ Completat |
+| D08 | [Stratul de siguranță](d08-safety.md) | ⏳ Următorul |
 | D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | ☐ |
 | D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | ☐ |
 | D11 | [Ecranul de zbor](d11-flight-ui.md) | ☐ |
@@ -38,6 +38,28 @@ commit + push, apoi actualizarea acestui fișier.
 
 ## Note
 
+- **D07:** executorul de misiune este în `core:mission/executor`, Kotlin pur, folosind numai
+  `DroneController`: `MissionExecutor` cu stările `IDLE → PREFLIGHT → READY → TAKEOFF → CLIMB →
+  GOTO_POINT → CAPTURE → … → RTH → LANDING → DONE/ABORTED`, plus `PAUSED`, `BATTERY_SWAP`,
+  tranziții globale pentru pauză/RTH/abandon/baterie și tabel explicit de tranziții valide
+  (`ExecutorStateMachine`). `PositionController`: conversie locală ENU, PI orizontal + damping
+  pe viteza măsurată (`Kd = 1,4`) pentru rafale/zgomot, filtru exponențial al poziției (`α = 0,25`),
+  profil de frânare la apropiere, PI vertical, heading fix pe leg și plafonare la `speed_ms`.
+  Captura hover: sosire ≤1,5 m și viteză ≤0,5 m/s, stabilizare 1 s, 2 reîncercări, apoi punct
+  ratat cu eveniment `error`/`photo_missed`; fly-through are fereastră 2 m / 1 m/s. Bateriile:
+  sfârșit de split sau prag → RTH cu `battery_swap_required(resumePoint)`, după confirmare se
+  reia prin `PREFLIGHT → READY → TAKEOFF → CLIMB` exact de la punctul rămas. `MissionExecutorRunner`
+  rulează tick-ul la 10 Hz pe dispatcher dedicat și trimite `heartbeat` pentru continuitatea
+  Virtual Stick în timpul operațiunilor suspendate. Jurnalul trece prin portul `MissionRunJournal`
+  (adaptor `RunRepositoryMissionJournal`), snapshot-urile prin `ExecutorSnapshotStore` (adaptor
+  Room `RoomExecutorSnapshotStore`, tabelă nouă `mission_run_snapshot`, DB v2 cu migrare 1→2).
+  Reluarea după crash folosește `MissionExecutor.restore` și pornește de la primul punct
+  neconfirmat. 8 teste noi în `core:mission` (200 puncte fără vânt toate pozele < 1,5 m; vânt
+  6 m/s + rafale toate pozele < 2,5 m fără ieșire din geofence; zgomot GPS ±1,5 m cu ≤ 2 schimbări
+  de sens pe punct; 3 refuzuri de poză → punct ratat și continuare; split baterie → RTH și reluare
+  fără dubluri; crash la mijloc → reluare de la punctul 2; pauză/reluare; evenimente aleatoare cu
+  tranziții valide) și 2 teste în `core:data` pentru snapshot + jurnal. Total 36 teste automate;
+  `./gradlew gateD0` trece. Aplicația urcă la 0.4.0 (migrare Room v1→v2).
 - **D06:** `drone:api` define `DroneController`, `Telemetry`, `VelocityCommand` (NED + yaw rate),
   `DroneInfo`, `PhotoInfo`, `DroneEvent` (PhotoTaken/PhotoRefused/LowBattery/SignalLost/
   SignalRestored/PilotOverride/ReturnToHomeStarted/Landed/Error), `DroneClock` și excepțiile
