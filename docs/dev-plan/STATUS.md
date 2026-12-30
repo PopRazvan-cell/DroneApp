@@ -86,7 +86,10 @@ commit + push, apoi actualizarea acestui fișier.
   baterii; descărcarea validează, salvează în Room și pornește descărcarea hărții offline.
   Previzualizarea folosește MapLibre 11.0.0 (`MissionDetailScreen`/`MissionMapView`) cu geofence,
   linii pe leg-uri, puncte foto și culori diferite pe baterii; `OfflineMapDownloader` salvează
-  regiunea de tile-uri pentru stilul MapLibre demo, zoom 14–18, pe bounds-ul misiunii.
+  regiunea de tile-uri pentru stilul local `asset://map_style.json` (raster OSM), zoom 14–18,
+  pe bounds-ul misiunii; regiunea este pornită explicit cu `setDownloadState(STATE_ACTIVE)` și
+  oprită la finalizare, iar misiunile deja descărcate au buton „Descarcă harta offline” până
+  când regiunea offline e gata.
   `DroneApiClientTest` are acum 5 teste (inclusiv descărcarea brută), total 11 în `core:data`.
   `./gradlew gateD0` trece. Testul manual pe telefon în mod avion (misiune descărcată, hartă
   vizibilă) rămâne de făcut.
