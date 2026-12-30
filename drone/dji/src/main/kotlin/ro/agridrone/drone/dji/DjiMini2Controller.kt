@@ -96,8 +96,7 @@ class DjiMini2Controller : DroneController, AutoCloseable {
     private val _diagnostics = MutableStateFlow(DjiRawDiagnostics())
     val diagnostics: StateFlow<DjiRawDiagnostics> = _diagnostics.asStateFlow()
 
-    private val sdkListener = DjiSdkManager.addProductListener { product -> onProductChanged(product) }
-
+    private var sdkListener: AutoCloseable? = null
     private var product: BaseProduct? = null
     private var flightController: FlightController? = null
     private var battery: Battery? = null
@@ -112,15 +111,24 @@ class DjiMini2Controller : DroneController, AutoCloseable {
     private var landingCommanded = false
     private var gimbalPitchDeg = 0f
 
+    fun startListening() {
+        synchronized(lock) {
+            if (sdkListener == null) {
+                sdkListener = DjiSdkManager.addProductListener { product -> onProductChanged(product) }
+            }
+        }
+    }
+
     override suspend fun connect(): Result<DroneInfo> {
-        val sdk = DjiSdkManager.sdkStatus.value
+        startListening()
+        val sdk = DjiSdkState.sdkStatus.value
         if (sdk.registrationState == DjiSdkRegistrationState.ERROR) {
             return Result.failure(DroneException(sdk.message))
         }
         if (sdk.registrationState == DjiSdkRegistrationState.REGISTERED) {
             DjiSdkManager.requestProductReconnect()
         }
-        val currentStatus = DjiSdkManager.productStatus.value
+        val currentStatus = DjiSdkState.productStatus.value
         if (currentStatus.rejectionMessage != null) {
             return Result.failure(DroneException(currentStatus.rejectionMessage))
         }
@@ -128,8 +136,8 @@ class DjiMini2Controller : DroneController, AutoCloseable {
             val result =
                 withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
                     combine(
-                        DjiSdkManager.productStatus,
-                        DjiSdkManager.sdkStatus,
+                        DjiSdkState.productStatus,
+                        DjiSdkState.sdkStatus,
                     ) { productStatus, sdkStatus -> productStatus to sdkStatus }
                         .first { (productStatus, sdkStatus) ->
                             (productStatus.connected && productStatus.accepted) ||
@@ -152,7 +160,7 @@ class DjiMini2Controller : DroneController, AutoCloseable {
                 return Result.failure(DroneException(productStatus.rejectionMessage))
             }
         }
-        val status = DjiSdkManager.productStatus.value
+        val status = DjiSdkState.productStatus.value
         if (!status.connected || !status.accepted) {
             return Result.failure(
                 DroneException(
@@ -190,7 +198,8 @@ class DjiMini2Controller : DroneController, AutoCloseable {
     override suspend fun shootPhoto(): Result<PhotoInfo> = notImplemented("fotografie")
 
     override fun close() {
-        sdkListener.close()
+        sdkListener?.close()
+        sdkListener = null
         detachProduct()
     }
 

@@ -10,9 +10,6 @@ import dji.sdk.base.BaseComponent
 import dji.sdk.base.BaseProduct
 import dji.sdk.sdkmanager.DJISDKInitEvent
 import dji.sdk.sdkmanager.DJISDKManager
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -40,11 +37,8 @@ data class DjiProductStatus(
 )
 
 object DjiSdkManager {
-    private val _sdkStatus = MutableStateFlow(DjiSdkStatus())
-    val sdkStatus: StateFlow<DjiSdkStatus> = _sdkStatus.asStateFlow()
-
-    private val _productStatus = MutableStateFlow(DjiProductStatus())
-    val productStatus: StateFlow<DjiProductStatus> = _productStatus.asStateFlow()
+    private val _sdkStatus = DjiSdkState.mutableSdkStatus
+    private val _productStatus = DjiSdkState.mutableProductStatus
 
     private val listeners = CopyOnWriteArrayList<(BaseProduct?) -> Unit>()
 
@@ -72,7 +66,7 @@ object DjiSdkManager {
             )
         }
         try {
-            DJISDKManager.getInstance().registerApp(appContext, callback)
+            registerWithDji(appContext)
         } catch (error: Throwable) {
             _sdkStatus.update {
                 it.copy(
@@ -82,6 +76,10 @@ object DjiSdkManager {
             }
             initializationStarted = false
         }
+    }
+
+    private fun registerWithDji(appContext: Context) {
+        DJISDKManager.getInstance().registerApp(appContext, callback)
     }
 
     internal fun addProductListener(listener: (BaseProduct?) -> Unit): AutoCloseable {

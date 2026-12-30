@@ -60,7 +60,10 @@ commit + push, apoi actualizarea acestui fișier.
   `Application.onCreate`; în 0.6.1 pornirea SDK a fost mutată în ecranul „Diagnostic DJI (debug)”
   (buton „Pornește / reia SDK DJI”), iar `CrashLogger` salvează ultima excepție Java sau ultima
   operație întreruptă brusc (pentru diagnosticarea unui eventual crash nativ) și o afișează în
-  ecranul de diagnostic și în Setări.
+  ecranul de diagnostic și în Setări. În 0.6.2 ecranul „Diagnostic DJI” nu mai atinge nicio clasă
+  DJI la deschidere: starea SDK/produs este într-un `DjiSdkState` pur Kotlin, `DjiMini2Controller`
+  se creează abia la apăsarea butonului (prin `Provider`), iar `FpvView` se compune doar după
+  apăsarea „Pornește video FPV”; marcatorii din `CrashLogger` acoperă pornirea SDK și pornirea FPV.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`
   (9 verificări: misiune validă, altitudine ≤ max_altitude ≤ 120 m, GPS ≥ 10 sateliți, Home
   înregistrat, baterie ≥ 90% la start sau ≥ pragul misiunii la reluare, geofence/100 m,

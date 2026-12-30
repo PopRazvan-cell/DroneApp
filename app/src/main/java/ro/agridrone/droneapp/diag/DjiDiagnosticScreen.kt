@@ -16,18 +16,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.delay
 import ro.agridrone.drone.api.Telemetry
 import ro.agridrone.drone.dji.DjiProductStatus
 import ro.agridrone.drone.dji.DjiRawDiagnostics
 import ro.agridrone.drone.dji.DjiSdkRegistrationState
 import ro.agridrone.drone.dji.DjiSdkStatus
 import ro.agridrone.drone.dji.video.FpvView
+import ro.agridrone.droneapp.CrashLogger
 
 @Composable
 fun DjiDiagnosticScreen(
@@ -40,6 +47,8 @@ fun DjiDiagnosticScreen(
     val telemetry by viewModel.telemetry.collectAsState()
     val connectionMessage by viewModel.connectionMessage.collectAsState()
     val lastCrash by viewModel.lastCrash.collectAsState()
+    val context = LocalContext.current
+    var showVideo by remember { mutableStateOf(false) }
 
     Column(
         modifier =
@@ -91,12 +100,22 @@ fun DjiDiagnosticScreen(
         connectionMessage?.let { message ->
             Text(message, style = MaterialTheme.typography.bodyMedium)
         }
-        FpvView(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(220.dp),
-        )
+        Button(onClick = { showVideo = !showVideo }) {
+            Text(if (showVideo) "Oprește video FPV" else "Pornește video FPV")
+        }
+        if (showVideo) {
+            LaunchedEffect(Unit) {
+                CrashLogger.beginOperation(context, "pornire FPV")
+                delay(FPV_STARTUP_WINDOW_MS)
+                CrashLogger.endOperation(context)
+            }
+            FpvView(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+            )
+        }
         SdkSection(sdkStatus)
         ProductSection(productStatus)
         TelemetrySection(telemetry)
@@ -217,3 +236,5 @@ private fun DiagnosticRow(
         Text(value, style = MaterialTheme.typography.bodySmall)
     }
 }
+
+private const val FPV_STARTUP_WINDOW_MS = 1_500L
