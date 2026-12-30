@@ -270,7 +270,7 @@ class MissionsViewModel
                     if (state.requiredResources > 0L) {
                         "Se descarcă harta offline (${state.completedResources}/${state.requiredResources})..."
                     } else {
-                        "Se descarcă harta offline..."
+                        "Se pregătește harta offline..."
                     }
                 OfflineMapDownloadState.Complete -> "Hartă offline disponibilă"
                 is OfflineMapDownloadState.Failed -> "Harta offline nu s-a descărcat: ${state.message}"

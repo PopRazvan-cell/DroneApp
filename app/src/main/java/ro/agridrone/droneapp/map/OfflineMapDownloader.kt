@@ -63,15 +63,50 @@ class OfflineMapDownloader
                     OfflineMapConfig.MAX_OFFLINE_ZOOM,
                     pixelRatio,
                 )
+            var region: OfflineRegion? = null
+            var started = false
+            var finished = false
+            val timeout =
+                Runnable {
+                    if (!finished) {
+                        finished = true
+                        val message =
+                            if (started) {
+                                "Descărcarea hărții offline nu a mai progresat " +
+                                    "${STALL_TIMEOUT_SECONDS}s. Verifică internetul și încearcă din nou."
+                            } else {
+                                "Descărcarea hărții offline nu a pornit în " +
+                                    "${START_TIMEOUT_SECONDS}s. Verifică internetul și încearcă din nou."
+                            }
+                        onState(OfflineMapDownloadState.Failed(message))
+                        region?.let { offlineRegion ->
+                            offlineRegion.setObserver(null)
+                            offlineRegion.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                        }
+                    }
+                }
+            mainHandler.postDelayed(timeout, START_TIMEOUT_MS)
             OfflineManager.getInstance(context).createOfflineRegion(
                 definition,
                 mission.missionId.toByteArray(Charsets.UTF_8),
                 object : OfflineManager.CreateOfflineRegionCallback {
                     override fun onCreate(offlineRegion: OfflineRegion) {
+                        region = offlineRegion
                         offlineRegion.setObserver(
                             object : OfflineRegion.OfflineRegionObserver {
                                 override fun onStatusChanged(status: OfflineRegionStatus) {
+                                    if (finished) {
+                                        return
+                                    }
+                                    if (status.requiredResourceCount > 0L) {
+                                        started = true
+                                        mainHandler.removeCallbacks(timeout)
+                                        mainHandler.postDelayed(timeout, STALL_TIMEOUT_MS)
+                                    }
                                     if (status.isComplete && status.requiredResourceCount > 0L) {
+                                        finished = true
+                                        region = null
+                                        mainHandler.removeCallbacks(timeout)
                                         onState(OfflineMapDownloadState.Complete)
                                         offlineRegion.setDownloadState(OfflineRegion.STATE_INACTIVE)
                                         offlineRegion.setObserver(null)
@@ -86,10 +121,22 @@ class OfflineMapDownloader
                                 }
 
                                 override fun onError(error: OfflineRegionError) {
+                                    if (finished) {
+                                        return
+                                    }
+                                    finished = true
+                                    region = null
+                                    mainHandler.removeCallbacks(timeout)
                                     onState(OfflineMapDownloadState.Failed(error.message))
                                 }
 
                                 override fun mapboxTileCountLimitExceeded(limit: Long) {
+                                    if (finished) {
+                                        return
+                                    }
+                                    finished = true
+                                    region = null
+                                    mainHandler.removeCallbacks(timeout)
                                     onState(
                                         OfflineMapDownloadState.Failed(
                                             "Limita de tile-uri offline a fost atinsă ($limit).",
@@ -102,6 +149,12 @@ class OfflineMapDownloader
                     }
 
                     override fun onError(error: String) {
+                        if (finished) {
+                            return
+                        }
+                        finished = true
+                        region = null
+                        mainHandler.removeCallbacks(timeout)
                         onState(OfflineMapDownloadState.Failed(error))
                     }
                 },
@@ -122,5 +175,9 @@ class OfflineMapDownloader
         private companion object {
             const val MIN_PIXEL_RATIO = 1f
             const val MAX_PIXEL_RATIO = 2f
+            const val START_TIMEOUT_SECONDS = 20
+            const val START_TIMEOUT_MS = START_TIMEOUT_SECONDS * 1000L
+            const val STALL_TIMEOUT_SECONDS = 60
+            const val STALL_TIMEOUT_MS = STALL_TIMEOUT_SECONDS * 1000L
         }
     }

@@ -90,6 +90,7 @@ PY
 
 docker cp "$APK" "droneweb-web-1:/tmp/${APK_NAME}"
 docker cp "$QR_TMP" "droneweb-web-1:/tmp/${QR_NAME}"
+docker cp "$ROOT/app/src/main/assets/map_style.json" "droneweb-web-1:/tmp/map_style.json"
 docker exec --user root \
     -e APK_NAME="$APK_NAME" \
     -e QR_NAME="$QR_NAME" \
@@ -101,17 +102,21 @@ docker exec --user root \
             ! -name "$APK_NAME" ! -name "$QR_NAME" -delete
         mv "/tmp/$APK_NAME" "/usr/share/nginx/html/downloads/$APK_NAME"
         mv "/tmp/$QR_NAME" "/usr/share/nginx/html/downloads/$QR_NAME"
+        mv /tmp/map_style.json /usr/share/nginx/html/map_style.json
         chown nginx:nginx \
             "/usr/share/nginx/html/downloads/$APK_NAME" \
-            "/usr/share/nginx/html/downloads/$QR_NAME"
+            "/usr/share/nginx/html/downloads/$QR_NAME" \
+            /usr/share/nginx/html/map_style.json
         chmod 644 \
             "/usr/share/nginx/html/downloads/$APK_NAME" \
-            "/usr/share/nginx/html/downloads/$QR_NAME"
-        ls -lh /usr/share/nginx/html/downloads/
+            "/usr/share/nginx/html/downloads/$QR_NAME" \
+            /usr/share/nginx/html/map_style.json
+        ls -lh /usr/share/nginx/html/downloads/ /usr/share/nginx/html/map_style.json
     '
 
 curl -fsSIL -m 20 "$APK_URL" >/dev/null
 curl -fsSIL -m 20 "$QR_URL" >/dev/null
+curl -fsSIL -m 20 "https://agridrone.binarysquad.club/map_style.json" >/dev/null
 
 echo
 echo "Versiune: $VERSION_NAME"
