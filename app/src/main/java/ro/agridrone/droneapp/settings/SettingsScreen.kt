@@ -21,7 +21,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import ro.agridrone.droneapp.BuildConfig
+import ro.agridrone.droneapp.CrashLogger
 
+@Suppress("LongMethod")
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -29,6 +31,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val hasCrashReport = CrashLogger.lastCrash(androidx.compose.ui.platform.LocalContext.current) != null
 
     Column(
         modifier =
@@ -61,7 +64,13 @@ fun SettingsScreen(
             )
             onOpenDiagnostics?.let { openDiagnostics ->
                 TextButton(onClick = openDiagnostics) {
-                    Text("Diagnostic DJI (debug)")
+                    Text(
+                        if (hasCrashReport) {
+                            "Diagnostic DJI (debug) — există un crash înregistrat"
+                        } else {
+                            "Diagnostic DJI (debug)"
+                        },
+                    )
                 }
             }
         }

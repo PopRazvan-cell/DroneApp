@@ -25,6 +25,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import ro.agridrone.drone.api.Telemetry
 import ro.agridrone.drone.dji.DjiProductStatus
 import ro.agridrone.drone.dji.DjiRawDiagnostics
+import ro.agridrone.drone.dji.DjiSdkRegistrationState
 import ro.agridrone.drone.dji.DjiSdkStatus
 import ro.agridrone.drone.dji.video.FpvView
 
@@ -38,6 +39,7 @@ fun DjiDiagnosticScreen(
     val diagnostics by viewModel.diagnostics.collectAsState()
     val telemetry by viewModel.telemetry.collectAsState()
     val connectionMessage by viewModel.connectionMessage.collectAsState()
+    val lastCrash by viewModel.lastCrash.collectAsState()
 
     Column(
         modifier =
@@ -60,8 +62,31 @@ fun DjiDiagnosticScreen(
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
-        Button(onClick = viewModel::connect) {
-            Text("Conectează / verifică produsul")
+        lastCrash?.let { crash ->
+            Text(
+                text = "Ultimul crash înregistrat:\n$crash",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            TextButton(onClick = viewModel::clearCrash) {
+                Text("Șterge raportul de crash")
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = viewModel::startSdk) {
+                Text(
+                    if (sdkStatus.registrationState == DjiSdkRegistrationState.IDLE ||
+                        sdkStatus.registrationState == DjiSdkRegistrationState.ERROR
+                    ) {
+                        "Pornește / reia SDK DJI"
+                    } else {
+                        "SDK DJI pornit"
+                    },
+                )
+            }
+            Button(onClick = viewModel::connect) {
+                Text("Conectează / verifică produsul")
+            }
         }
         connectionMessage?.let { message ->
             Text(message, style = MaterialTheme.typography.bodyMedium)

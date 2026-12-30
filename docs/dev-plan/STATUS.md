@@ -56,7 +56,11 @@ commit + push, apoi actualizarea acestui fișier.
   buton de conectare. 9 teste MockK noi în `drone:dji` (3 telemetrie, 6 evenimente); `gateD0`
   include acum și `:drone:dji:testDebugUnitTest`; total 61 teste automate, `gateD0` trece.
   Testul manual pe hardware (conectare, comparație cu DJI Fly, deconectare cablu < 2 s, FPV) rămâne
-  de făcut.
+  de făcut. Prima variantă 0.6.0 închidea aplicația la pornire din cauza inițializării SDK DJI în
+  `Application.onCreate`; în 0.6.1 pornirea SDK a fost mutată în ecranul „Diagnostic DJI (debug)”
+  (buton „Pornește / reia SDK DJI”), iar `CrashLogger` salvează ultima excepție Java sau ultima
+  operație întreruptă brusc (pentru diagnosticarea unui eventual crash nativ) și o afișează în
+  ecranul de diagnostic și în Setări.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`
   (9 verificări: misiune validă, altitudine ≤ max_altitude ≤ 120 m, GPS ≥ 10 sateliți, Home
   înregistrat, baterie ≥ 90% la start sau ≥ pragul misiunii la reluare, geofence/100 m,

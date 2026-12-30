@@ -90,6 +90,17 @@ object DjiSdkManager {
         return AutoCloseable { listeners -= listener }
     }
 
+    fun retryRegistration(context: Context) {
+        val state = _sdkStatus.value.registrationState
+        if (state == DjiSdkRegistrationState.REGISTERED || state == DjiSdkRegistrationState.REGISTERING) {
+            return
+        }
+        synchronized(this) {
+            initializationStarted = false
+        }
+        initialize(context)
+    }
+
     internal fun requestProductReconnect() {
         runCatching { DJISDKManager.getInstance().startConnectionToProduct() }
     }
