@@ -7,6 +7,22 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# În acest mediu, Docker vede workspace-ul ca /opt/DroneApp și SDK-ul ca
+# /opt/android-sdk, chiar dacă shell-ul rulează în /projects/...; permitem
+# suprascrierea prin variabile de mediu dacă se schimbă mediul.
+DOCKER_ROOT="${DRONEAPP_DOCKER_ROOT:-}"
+if [ -z "$DOCKER_ROOT" ]; then
+    DOCKER_ROOT="$ROOT"
+    if ! docker run --rm --entrypoint sh -v "$DOCKER_ROOT":/check:ro alpine:3.20 -c 'test -f /check/gradlew' >/dev/null 2>&1; then
+        DOCKER_ROOT="/opt/DroneApp"
+    fi
+    if ! docker run --rm --entrypoint sh -v "$DOCKER_ROOT":/check:ro alpine:3.20 -c 'test -f /check/gradlew' >/dev/null 2>&1; then
+        echo "Nu găsesc workspace-ul în Docker; setează DRONEAPP_DOCKER_ROOT." >&2
+        exit 1
+    fi
+fi
+DOCKER_SDK="${DRONEAPP_DOCKER_SDK:-/opt/android-sdk}"
+
 VERSION_NAME="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
 if [ -z "$VERSION_NAME" ]; then
     echo "Nu am putut citi versionName din app/build.gradle.kts" >&2
@@ -19,9 +35,9 @@ if [ "${1:-}" != "--use-existing" ]; then
         exit 1
     fi
     docker run --rm --user root \
-        -v "$ROOT":/work \
-        -v /opt/android-sdk:/opt/android-sdk:ro \
-        -v /opt/android-sdk:/android-sdk:ro \
+        -v "$DOCKER_ROOT":/work \
+        -v "$DOCKER_SDK":/opt/android-sdk:ro \
+        -v "$DOCKER_SDK":/android-sdk:ro \
         -v droneapp-gradle:/gradle \
         -w /work \
         -e GRADLE_USER_HOME=/gradle \
@@ -38,8 +54,8 @@ fi
 
 if docker image inspect droneapp-tools >/dev/null 2>&1; then
     APK_KEY="$(docker run --rm --entrypoint sh \
-        -v "$ROOT":/work:ro \
-        -v /opt/android-sdk:/sdk:ro \
+        -v "$DOCKER_ROOT":/work:ro \
+        -v "$DOCKER_SDK":/sdk:ro \
         droneapp-tools -c '/sdk/build-tools/34.0.0/aapt dump xmltree /work/app/build/outputs/apk/debug/app-debug.apk AndroidManifest.xml | grep -A1 "com.dji.sdk.API_KEY" | sed -n "s/.*android:value([^)]*)=\"\([^\"]*\)\".*/\1/p" | head -n 1')"
     LOCAL_KEY="$(sed -n 's/^DJI_APP_KEY=//p' local.properties | tr -d '\r' | tail -n 1)"
     if [ -z "$APK_KEY" ] || [ "$APK_KEY" != "$LOCAL_KEY" ] || [ "$APK_KEY" = "test-dummy-key" ]; then
