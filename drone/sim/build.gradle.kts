@@ -16,6 +16,8 @@ detekt {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":drone:api"))
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }

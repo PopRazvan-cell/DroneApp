@@ -11,6 +11,7 @@ import javax.inject.Inject
 data class SettingsUiState(
     val baseUrl: String = "",
     val devToken: String = "",
+    val simulatedDroneEnabled: Boolean = false,
     val error: String? = null,
 )
 
@@ -19,12 +20,14 @@ class SettingsViewModel
     @Inject
     constructor(
         private val settingsStore: SecureSettingsStore,
+        private val simulatorSettingsStore: SimulatorSettingsStore,
     ) : ViewModel() {
         private val _state =
             MutableStateFlow(
                 SettingsUiState(
                     baseUrl = settingsStore.baseUrl(),
                     devToken = settingsStore.devToken(),
+                    simulatedDroneEnabled = simulatorSettingsStore.isEnabled(),
                 ),
             )
         val state: StateFlow<SettingsUiState> = _state.asStateFlow()
@@ -35,6 +38,11 @@ class SettingsViewModel
 
         fun onDevTokenChange(value: String) {
             _state.update { it.copy(devToken = value, error = null) }
+        }
+
+        fun onSimulatedDroneChange(enabled: Boolean) {
+            simulatorSettingsStore.setEnabled(enabled)
+            _state.update { it.copy(simulatedDroneEnabled = enabled) }
         }
 
         fun save(): Boolean {

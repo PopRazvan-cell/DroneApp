@@ -9,15 +9,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import ro.agridrone.droneapp.BuildConfig
 
 @Composable
 fun SettingsScreen(
@@ -37,34 +40,23 @@ fun SettingsScreen(
             text = "Setări server",
             style = MaterialTheme.typography.headlineMedium,
         )
-        OutlinedTextField(
-            value = state.baseUrl,
-            onValueChange = viewModel::onBaseUrlChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("URL API") },
-            placeholder = { Text("http://192.168.x.x:7100") },
-            singleLine = true,
-        )
-        OutlinedTextField(
-            value = state.devToken,
-            onValueChange = viewModel::onDevTokenChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Token dezvoltator") },
-            placeholder = { Text("dev-token") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-        )
-        Text(
-            text =
-                "HTTP fără TLS este permis doar în build-ul debug. " +
-                    "Tokenul este păstrat în EncryptedSharedPreferences.",
-            style = MaterialTheme.typography.bodySmall,
+        ServerSettingsFields(
+            baseUrl = state.baseUrl,
+            devToken = state.devToken,
+            onBaseUrlChange = viewModel::onBaseUrlChange,
+            onDevTokenChange = viewModel::onDevTokenChange,
         )
         state.error?.let { error ->
             Text(
                 text = error,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        if (BuildConfig.DEBUG) {
+            DebugSimulatorToggle(
+                enabled = state.simulatedDroneEnabled,
+                onEnabledChange = viewModel::onSimulatedDroneChange,
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -81,5 +73,67 @@ fun SettingsScreen(
                 Text("Renunță")
             }
         }
+    }
+}
+
+@Composable
+private fun ServerSettingsFields(
+    baseUrl: String,
+    devToken: String,
+    onBaseUrlChange: (String) -> Unit,
+    onDevTokenChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = baseUrl,
+        onValueChange = onBaseUrlChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("URL API") },
+        placeholder = { Text("http://192.168.x.x:7100") },
+        singleLine = true,
+    )
+    OutlinedTextField(
+        value = devToken,
+        onValueChange = onDevTokenChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Token dezvoltator") },
+        placeholder = { Text("dev-token") },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+    )
+    Text(
+        text =
+            "HTTP fără TLS este permis doar în build-ul debug. " +
+                "Tokenul este păstrat în EncryptedSharedPreferences.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+}
+
+@Composable
+private fun DebugSimulatorToggle(
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = "Dronă simulată",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = "Mod debug: zbor fără dronă reală",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Switch(
+            checked = enabled,
+            onCheckedChange = onEnabledChange,
+        )
     }
 }

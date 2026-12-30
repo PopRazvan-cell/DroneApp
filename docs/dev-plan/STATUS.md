@@ -1,7 +1,7 @@
 # Starea implementării
 
 **Ultima actualizare:** 2026-12-30
-**Pas curent:** **D06 — `DroneController` și simulatorul**
+**Pas curent:** **D07 — Executorul de misiune**
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -25,8 +25,8 @@ commit + push, apoi actualizarea acestui fișier.
 | D03 | [Clientul API și autentificarea](d03-api-client-auth.md) | ✅ Completat |
 | D04 | [Stocarea offline și sincronizarea](d04-offline-storage-sync.md) | ✅ Completat |
 | D05 | [Lista misiunilor și descărcarea](d05-mission-list-download.md) | ✅ Completat |
-| D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ⏳ Următorul |
-| D07 | [Executorul de misiune](d07-mission-executor.md) | ☐ |
+| D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ✅ Completat |
+| D07 | [Executorul de misiune](d07-mission-executor.md) | ⏳ Următorul |
 | D08 | [Stratul de siguranță](d08-safety.md) | ☐ |
 | D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | ☐ |
 | D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | ☐ |
@@ -38,6 +38,22 @@ commit + push, apoi actualizarea acestui fișier.
 
 ## Note
 
+- **D06:** `drone:api` define `DroneController`, `Telemetry`, `VelocityCommand` (NED + yaw rate),
+  `DroneInfo`, `PhotoInfo`, `DroneEvent` (PhotoTaken/PhotoRefused/LowBattery/SignalLost/
+  SignalRestored/PilotOverride/ReturnToHomeStarted/Landed/Error), `DroneClock` și excepțiile
+  aferente. `drone:sim` conține `SimulatedDroneController` în Kotlin pur, determinist cu seed:
+  poziție ENU locală convertită equirectangular în lon/lat; dinamică de ordinul I cu constanta de
+  timp 0,5 s, accelerație max 12 m/s², viteză orizontală max 10 m/s și verticală 4 m/s; baterie
+  dependentă de timp și viteză, prag configurabil `LowBattery` + RTH automat; cameră cu latență
+  configurabilă și interval minim 2 s; defecte injectabile constant/rafale de vânt, zgomot GPS,
+  pierdere semnal, cădere bruscă de baterie, pilot override și refuz de poză; `TestClock` avansează
+  timpul în pași de 100 ms, iar `advanceBy`/`exportTrackGeoJson` permit rularea și inspectarea
+  zborului. 11 teste JVM în `drone:sim` (5 m/s nord 10 s → ~47,7 m; interval poze < 2 s refuzat;
+  latență poză; refuz injectat; baterie → `LowBattery` + RTH; cădere bruscă baterie; pierdere semnal
+  oprește Virtual Stick; pilot override; 30 min simulați în ~0,02 s; defecte combinate identice cu
+  același seed; export GeoJSON LineString). În aplicație, în build-ul debug, Setări are comutatorul
+  „Dronă simulată”, persistat local; versiunea aplicației urcă la 0.3.0. `./gradlew gateD0` trece
+  (inclusiv `:drone:api` și `:drone:sim`).
 - **D01:** build sample oficial MSDK v4.18 (commit `37afa622a1e95f179e2d5431f0afe4203ee5ca88`)
   cu JDK 11 și Android SDK Platform 33; înregistrare aplicație la DJI reușită; Mini 2 detectat
   (firmware `01.07.0200`) pe Samsung Galaxy A53, Android 16; baterie, locație/altitudine, FPV și
