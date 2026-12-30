@@ -21,11 +21,22 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
+    implementation(project(":drone:api"))
     implementation(libs.dji.sdk)
     compileOnly(libs.dji.sdk.provided)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.mockk)
 }
 
 detekt {

@@ -1,7 +1,7 @@
 # Starea implementării
 
 **Ultima actualizare:** 2026-12-30
-**Pas curent:** **D09 — Conectarea DJI și telemetria**
+**Pas curent:** **D09 — verificare manuală pe hardware (conectare, telemetrie, video)** înainte de D10
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -28,7 +28,7 @@ commit + push, apoi actualizarea acestui fișier.
 | D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ✅ Completat |
 | D07 | [Executorul de misiune](d07-mission-executor.md) | ✅ Completat |
 | D08 | [Stratul de siguranță](d08-safety.md) | ✅ Completat |
-| D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | ⏳ Următorul |
+| D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | 🔧 Implementat; test manual pe hardware rămas |
 | D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | ☐ |
 | D11 | [Ecranul de zbor](d11-flight-ui.md) | ☐ |
 | D12 | [Testele pe teren](d12-field-tests.md) | ☐ |
@@ -38,6 +38,25 @@ commit + push, apoi actualizarea acestui fișier.
 
 ## Note
 
+- **D09:** `drone:dji` conține `DjiSdkManager` (înregistrare SDK la pornire cu `registerApp`, callback-uri
+  produs/componente/init/descărcare bază de date, mesaje clare pentru lipsă internet sau cheie
+  greșită, conexiune produs și refuz al altor modele decât DJI Mini 2 cu mesaj explicit),
+  `DjiMini2Controller` care implementează `DroneController` pentru conectare/telemetrie/evenimente
+  (comenzile de zbor/cameră rămân stub-uri cu eroare clară până în D10) și expune `DjiRawDiagnostics`
+  pentru ecranul de diagnostic. `DjiTelemetryMapper` mapează poziția/altitudinea relativă, vitezele
+  NED, heading-ul, bateria (%/mV), timpul rămas din `GoHomeAssessment`, sateliții, Home și semnalul
+  RC (0–5 → 0–100%); `DjiEventMapper` mapează RTH pornit, `LowBattery` (warning/serious/prag),
+  `SignalLost`/`SignalRestored`, avertismente (altitudine/distanță/vânt/IMU/confirmare aterizare)
+  și diagnosticele DJI în `Error`, cu deduplicare pe episod. `DjiFlightStateSource`/
+  `DjiBatteryStateSource` sunt adaptoare subțiri testabile pe JVM cu MockK (clasele DJI din
+  `dji-sdk-provided` nu pot fi încărcate pe JVM). `FpvView` este componentă Compose în `drone:dji`
+  bazată pe `TextureView` + `DJICodecManager` + `VideoFeeder.primaryVideoFeed`, cu cleanup.
+  Aplicația inițializează SDK-ul în `DroneApplication`, expune `DjiMini2Controller` prin Hilt și
+  are în Setări (debug) butonul „Diagnostic DJI (debug)” cu ecranul de valori brute + `FpvView` +
+  buton de conectare. 9 teste MockK noi în `drone:dji` (3 telemetrie, 6 evenimente); `gateD0`
+  include acum și `:drone:dji:testDebugUnitTest`; total 61 teste automate, `gateD0` trece.
+  Testul manual pe hardware (conectare, comparație cu DJI Fly, deconectare cablu < 2 s, FPV) rămâne
+  de făcut.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`
   (9 verificări: misiune validă, altitudine ≤ max_altitude ≤ 120 m, GPS ≥ 10 sateliți, Home
   înregistrat, baterie ≥ 90% la start sau ≥ pragul misiunii la reluare, geofence/100 m,

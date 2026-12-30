@@ -14,6 +14,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dagger.hilt.android.AndroidEntryPoint
+import ro.agridrone.droneapp.diag.DjiDiagnosticScreen
 import ro.agridrone.droneapp.settings.SettingsScreen
 import ro.agridrone.droneapp.ui.MissionDetailScreen
 import ro.agridrone.droneapp.ui.MissionsScreen
@@ -51,7 +52,20 @@ private fun DroneAppNavHost() {
         composable("settings") {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
+                onOpenDiagnostics =
+                    if (BuildConfig.DEBUG) {
+                        { navController.navigate("diagnostics") }
+                    } else {
+                        null
+                    },
             )
+        }
+        if (BuildConfig.DEBUG) {
+            composable("diagnostics") {
+                DjiDiagnosticScreen(
+                    onBack = { navController.popBackStack() },
+                )
+            }
         }
         composable(
             route = "mission/{missionId}",

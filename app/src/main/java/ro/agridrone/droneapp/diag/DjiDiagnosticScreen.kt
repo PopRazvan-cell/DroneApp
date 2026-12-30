@@ -1,0 +1,194 @@
+@file:Suppress("LongMethod", "MagicNumber")
+
+package ro.agridrone.droneapp.diag
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import ro.agridrone.drone.api.Telemetry
+import ro.agridrone.drone.dji.DjiProductStatus
+import ro.agridrone.drone.dji.DjiRawDiagnostics
+import ro.agridrone.drone.dji.DjiSdkStatus
+import ro.agridrone.drone.dji.video.FpvView
+
+@Composable
+fun DjiDiagnosticScreen(
+    onBack: () -> Unit,
+    viewModel: DjiDiagnosticViewModel = hiltViewModel(),
+) {
+    val sdkStatus by viewModel.sdkStatus.collectAsState()
+    val productStatus by viewModel.productStatus.collectAsState()
+    val diagnostics by viewModel.diagnostics.collectAsState()
+    val telemetry by viewModel.telemetry.collectAsState()
+    val connectionMessage by viewModel.connectionMessage.collectAsState()
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onBack) {
+                Text("Înapoi")
+            }
+            Text(
+                text = "Diagnostic DJI (debug)",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+        Button(onClick = viewModel::connect) {
+            Text("Conectează / verifică produsul")
+        }
+        connectionMessage?.let { message ->
+            Text(message, style = MaterialTheme.typography.bodyMedium)
+        }
+        FpvView(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(220.dp),
+        )
+        SdkSection(sdkStatus)
+        ProductSection(productStatus)
+        TelemetrySection(telemetry)
+        RawDiagnosticsSection(diagnostics)
+    }
+}
+
+@Composable
+private fun SdkSection(status: DjiSdkStatus) {
+    SectionHeader("SDK DJI")
+    DiagnosticRow("Stare înregistrare", status.registrationState.name)
+    DiagnosticRow("Mesaj", status.message)
+    DiagnosticRow("Init", "${status.initState ?: "-"} / ${status.initProgress ?: "-"}")
+    DiagnosticRow("Descărcare bază de date", "${status.databaseProgressPercent ?: "-"}%")
+}
+
+@Composable
+private fun ProductSection(status: DjiProductStatus) {
+    SectionHeader("Produs")
+    DiagnosticRow("Conectat", status.connected.toString())
+    DiagnosticRow("Acceptat (Mini 2)", status.accepted.toString())
+    DiagnosticRow("Model", status.modelName ?: "-")
+    DiagnosticRow("Firmware", status.firmwareVersion ?: "-")
+    DiagnosticRow("Mesaj refuz", status.rejectionMessage ?: "-")
+}
+
+@Composable
+private fun TelemetrySection(telemetry: Telemetry) {
+    SectionHeader("Telemetrie mapată")
+    DiagnosticRow("Conectat / semnal pierdut", "${telemetry.isConnected} / ${telemetry.isSignalLost}")
+    DiagnosticRow("Lat, Lon", "${telemetry.latitude}, ${telemetry.longitude}")
+    DiagnosticRow("Altitudine relativă", "${telemetry.altitudeRelativeM} m")
+    DiagnosticRow(
+        "Viteză N/E/D",
+        "${telemetry.velocityNorthMs} / ${telemetry.velocityEastMs} / ${telemetry.velocityDownMs} m/s",
+    )
+    DiagnosticRow("Heading", "${telemetry.headingDeg}°")
+    DiagnosticRow("Baterie", "${telemetry.batteryPct}% · ${telemetry.batteryVoltageMv} mV")
+    DiagnosticRow("Timp rămas", "${telemetry.estimatedRemainingFlightTimeS} s")
+    DiagnosticRow("Sateliți", telemetry.gpsSatellites.toString())
+    DiagnosticRow("Home", "${telemetry.homeLatitude}, ${telemetry.homeLongitude} (${telemetry.homeRecorded})")
+    DiagnosticRow("Semnal RC", "${telemetry.rcSignalPct}%")
+    DiagnosticRow(
+        "Stare zbor",
+        "flying=${telemetry.isFlying} home=${telemetry.isReturningHome} landing=${telemetry.isLanding} " +
+            "vs=${telemetry.isVirtualStickEnabled}",
+    )
+    DiagnosticRow("Gimbal pitch", "${telemetry.gimbalPitchDeg}°")
+}
+
+@Composable
+private fun RawDiagnosticsSection(diagnostics: DjiRawDiagnostics) {
+    SectionHeader("Valori brute DJI")
+    DiagnosticRow("Timestamp", diagnostics.timestampMs.toString())
+    DiagnosticRow(
+        "Conectat / model / firmware",
+        "${diagnostics.connected} / ${diagnostics.modelName} / ${diagnostics.firmwareVersion}",
+    )
+    DiagnosticRow("Flight mode", "${diagnostics.flightMode} / ${diagnostics.flightModeString}")
+    DiagnosticRow(
+        "Flying / going home / go home state",
+        "${diagnostics.isFlying} / ${diagnostics.isGoingHome} / ${diagnostics.goHomeExecutionState}",
+    )
+    DiagnosticRow("Aircraft location", "${diagnostics.latitude}, ${diagnostics.longitude}, ${diagnostics.altitudeM} m")
+    DiagnosticRow("Velocity X/Y/Z", "${diagnostics.velocityX} / ${diagnostics.velocityY} / ${diagnostics.velocityZ}")
+    DiagnosticRow(
+        "Head direction / sateliți / GPS",
+        "${diagnostics.aircraftHeadDirection} / ${diagnostics.satelliteCount} / ${diagnostics.gpsSignalLevel}",
+    )
+    DiagnosticRow(
+        "Home set / lat / lon",
+        "${diagnostics.homeLocationSet} / ${diagnostics.homeLatitude} / ${diagnostics.homeLongitude}",
+    )
+    DiagnosticRow(
+        "Baterie % / mV / mA / mAh / full / temp",
+        "${diagnostics.batteryPercent} / ${diagnostics.batteryVoltageMv} / ${diagnostics.batteryCurrentMa} / " +
+            "${diagnostics.batteryRemainingMah} / ${diagnostics.batteryFullCapacityMah} / " +
+            "${diagnostics.batteryTemperatureC}",
+    )
+    DiagnosticRow(
+        "Avertizări baterie / wind / max",
+        "${diagnostics.lowBatteryWarning} / ${diagnostics.seriousLowBatteryWarning} / " +
+            "${diagnostics.batteryThresholdBehavior} / ${diagnostics.windWarning} / " +
+            "${diagnostics.maxHeightReached} / ${diagnostics.maxRadiusReached}",
+    )
+    DiagnosticRow(
+        "IMU preheat / landing confirmare",
+        "${diagnostics.imuPreheating} / ${diagnostics.landingConfirmationNeeded}",
+    )
+    DiagnosticRow("Semnal uplink / downlink", "${diagnostics.uplinkSignalLevel} / ${diagnostics.downlinkSignalLevel}")
+    diagnostics.diagnostics.forEach { item ->
+        DiagnosticRow(
+            "Diagnostic ${item.type}#${item.code}",
+            "${item.reason} | ${item.solution.orEmpty()}",
+        )
+    }
+    diagnostics.recentEvents.forEach { event ->
+        Text(event, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+@Composable
+private fun DiagnosticRow(
+    label: String,
+    value: String,
+) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        Text(value, style = MaterialTheme.typography.bodySmall)
+    }
+}

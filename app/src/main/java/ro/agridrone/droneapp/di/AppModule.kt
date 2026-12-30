@@ -10,6 +10,7 @@ import ro.agridrone.core.data.api.DroneApiClientFactory
 import ro.agridrone.core.data.db.DroneDatabase
 import ro.agridrone.core.data.repository.RunRepository
 import ro.agridrone.core.data.sync.SyncScheduler
+import ro.agridrone.drone.dji.DjiMini2Controller
 import javax.inject.Singleton
 
 @Module
@@ -34,4 +35,8 @@ object AppModule {
         RunRepository(database) {
             SyncScheduler.enqueue(context)
         }
+
+    @Provides
+    @Singleton
+    fun provideDjiMini2Controller(): DjiMini2Controller = DjiMini2Controller()
 }

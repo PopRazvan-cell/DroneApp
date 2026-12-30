@@ -25,6 +25,7 @@ import ro.agridrone.droneapp.BuildConfig
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenDiagnostics: (() -> Unit)? = null,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -58,6 +59,11 @@ fun SettingsScreen(
                 enabled = state.simulatedDroneEnabled,
                 onEnabledChange = viewModel::onSimulatedDroneChange,
             )
+            onOpenDiagnostics?.let { openDiagnostics ->
+                TextButton(onClick = openDiagnostics) {
+                    Text("Diagnostic DJI (debug)")
+                }
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(

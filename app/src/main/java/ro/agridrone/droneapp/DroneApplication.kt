@@ -7,6 +7,7 @@ import ro.agridrone.core.data.api.DroneApiClientFactory
 import ro.agridrone.core.data.db.DroneDatabase
 import ro.agridrone.core.data.sync.ApiCredentials
 import ro.agridrone.core.data.sync.SyncEnvironment
+import ro.agridrone.drone.dji.DjiSdkManager
 import ro.agridrone.droneapp.settings.SecureSettingsStore
 import javax.inject.Inject
 
@@ -21,6 +22,7 @@ class DroneApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         MapLibre.getInstance(this)
+        DjiSdkManager.initialize(this)
         SyncEnvironment.initialize(
             database = DroneDatabase.getInstance(this),
             credentialsProvider = {

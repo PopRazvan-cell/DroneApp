@@ -71,7 +71,12 @@ tasks.register("gateD0") {
     group = "verification"
     description = "Gate D0: boundary DJI, ktlint, detekt, teste JVM și APK debug."
 
-    dependsOn("ModuleBoundaryTest", ":app:assembleDebug", ":core:data:testDebugUnitTest")
+    dependsOn(
+        "ModuleBoundaryTest",
+        ":app:assembleDebug",
+        ":core:data:testDebugUnitTest",
+        ":drone:dji:testDebugUnitTest",
+    )
     allModules.forEach { module ->
         dependsOn("$module:ktlintCheck", "$module:detekt")
     }
