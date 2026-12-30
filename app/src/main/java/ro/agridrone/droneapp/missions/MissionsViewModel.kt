@@ -31,6 +31,8 @@ data class MissionListItem(
     val batteries: Int?,
     val downloaded: Boolean,
     val offlineStatus: String? = null,
+    val offlineMapDownloading: Boolean = false,
+    val offlineMapReady: Boolean = false,
 )
 
 data class MissionsUiState(
@@ -189,6 +191,27 @@ class MissionsViewModel
             }
         }
 
+        @Suppress("TooGenericExceptionCaught")
+        fun downloadOfflineMap(missionId: String) {
+            if (offlineStates[missionId] is OfflineMapDownloadState.Downloading) {
+                return
+            }
+            val entity = localMissions.firstOrNull { it.id == missionId } ?: return
+            when (val validation = MissionValidator.validate(entity.json)) {
+                is MissionValidationResult.Invalid -> {
+                    _state.update { it.copy(downloadError = validation.message) }
+                }
+                is MissionValidationResult.Valid -> {
+                    offlineStates[missionId] = OfflineMapDownloadState.Downloading(0L, 0L)
+                    publish()
+                    offlineMapDownloader.download(validation.mission) { status ->
+                        offlineStates[missionId] = status
+                        publish()
+                    }
+                }
+            }
+        }
+
         private fun publish() {
             val configured = settingsStore.isConfigured()
             if (!configured) {
@@ -208,6 +231,8 @@ class MissionsViewModel
                         batteries = mission.estimates.batteries,
                         downloaded = mission.id in localById,
                         offlineStatus = offlineStatus(mission.id),
+                        offlineMapDownloading = offlineStates[mission.id] is OfflineMapDownloadState.Downloading,
+                        offlineMapReady = offlineStates[mission.id] == OfflineMapDownloadState.Complete,
                     )
                 }
             val localOnlyItems =
@@ -227,6 +252,8 @@ class MissionsViewModel
                             batteries = plan?.estimates?.batteries,
                             downloaded = true,
                             offlineStatus = offlineStatus(entity.id),
+                            offlineMapDownloading = offlineStates[entity.id] is OfflineMapDownloadState.Downloading,
+                            offlineMapReady = offlineStates[entity.id] == OfflineMapDownloadState.Complete,
                         )
                     }
             _state.update { current ->

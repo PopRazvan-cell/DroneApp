@@ -73,6 +73,7 @@ class OfflineMapDownloader
                                 override fun onStatusChanged(status: OfflineRegionStatus) {
                                     if (status.isComplete && status.requiredResourceCount > 0L) {
                                         onState(OfflineMapDownloadState.Complete)
+                                        offlineRegion.setDownloadState(OfflineRegion.STATE_INACTIVE)
                                         offlineRegion.setObserver(null)
                                     } else {
                                         onState(
@@ -97,6 +98,7 @@ class OfflineMapDownloader
                                 }
                             },
                         )
+                        offlineRegion.setDownloadState(OfflineRegion.STATE_ACTIVE)
                     }
 
                     override fun onError(error: String) {

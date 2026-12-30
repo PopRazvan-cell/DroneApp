@@ -51,10 +51,14 @@ fun MissionsScreen(
         MissionsHeader(onOpenSettings = onOpenSettings)
         MissionsBody(
             state = state,
-            onOpenSettings = onOpenSettings,
-            onOpenMission = onOpenMission,
-            onDownload = viewModel::download,
-            onRefresh = viewModel::refresh,
+            actions =
+                MissionsActions(
+                    onOpenSettings = onOpenSettings,
+                    onOpenMission = onOpenMission,
+                    onDownload = viewModel::download,
+                    onDownloadOfflineMap = viewModel::downloadOfflineMap,
+                    onRefresh = viewModel::refresh,
+                ),
         )
     }
 }
@@ -76,17 +80,22 @@ private fun MissionsHeader(onOpenSettings: () -> Unit) {
     }
 }
 
+private data class MissionsActions(
+    val onOpenSettings: () -> Unit,
+    val onOpenMission: (String) -> Unit,
+    val onDownload: (String) -> Unit,
+    val onDownloadOfflineMap: (String) -> Unit,
+    val onRefresh: () -> Unit,
+)
+
 @Composable
 private fun ColumnScope.MissionsBody(
     state: MissionsUiState,
-    onOpenSettings: () -> Unit,
-    onOpenMission: (String) -> Unit,
-    onDownload: (String) -> Unit,
-    onRefresh: () -> Unit,
+    actions: MissionsActions,
 ) {
     if (!state.configured) {
         Text("Configurează URL-ul API-ului și tokenul de dezvoltare din Setări.")
-        Button(onClick = onOpenSettings) {
+        Button(onClick = actions.onOpenSettings) {
             Text("Deschide setările")
         }
         return
@@ -130,13 +139,12 @@ private fun ColumnScope.MissionsBody(
             MissionCard(
                 mission = mission,
                 downloadingMissionId = state.downloadingMissionId,
-                onDownload = onDownload,
-                onOpenMission = onOpenMission,
+                actions = actions,
             )
         }
     }
 
-    Button(onClick = onRefresh) {
+    Button(onClick = actions.onRefresh) {
         Text("Reîncarcă")
     }
 }
@@ -145,8 +153,7 @@ private fun ColumnScope.MissionsBody(
 private fun MissionCard(
     mission: MissionListItem,
     downloadingMissionId: String?,
-    onDownload: (String) -> Unit,
-    onOpenMission: (String) -> Unit,
+    actions: MissionsActions,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -179,12 +186,20 @@ private fun MissionCard(
                 )
             }
             if (mission.downloaded) {
-                Button(onClick = { onOpenMission(mission.id) }) {
+                Button(onClick = { actions.onOpenMission(mission.id) }) {
                     Text("Deschide harta")
+                }
+                if (!mission.offlineMapReady) {
+                    TextButton(
+                        onClick = { actions.onDownloadOfflineMap(mission.id) },
+                        enabled = !mission.offlineMapDownloading,
+                    ) {
+                        Text(if (mission.offlineMapDownloading) "Se descarcă harta..." else "Descarcă harta offline")
+                    }
                 }
             } else {
                 Button(
-                    onClick = { onDownload(mission.id) },
+                    onClick = { actions.onDownload(mission.id) },
                     enabled = downloadingMissionId == null,
                 ) {
                     Text(if (downloadingMissionId == mission.id) "Se descarcă..." else "Descarcă")
