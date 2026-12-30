@@ -87,6 +87,7 @@ class SimulatedDroneController(
 
     @Volatile
     private var closed = false
+    private var telemetryFrozen = false
 
     private var connected = false
     private var flying = false
@@ -376,6 +377,15 @@ class SimulatedDroneController(
             batteryPct = pct.coerceIn(MIN_BATTERY_PCT, MAX_BATTERY_PCT)
             lowBatteryEmitted = false
             publishTelemetry(clock.nowMs())
+        }
+    }
+
+    fun setTelemetryFrozen(frozen: Boolean = true) {
+        synchronized(lock) {
+            telemetryFrozen = frozen
+            if (!frozen) {
+                publishTelemetry(clock.nowMs())
+            }
         }
     }
 
@@ -714,6 +724,9 @@ class SimulatedDroneController(
     }
 
     private fun publishTelemetry(nowMs: Long) {
+        if (telemetryFrozen) {
+            return
+        }
         _telemetry.value = buildTelemetry(nowMs)
     }
 

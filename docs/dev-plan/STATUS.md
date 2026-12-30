@@ -1,7 +1,7 @@
 # Starea implementării
 
 **Ultima actualizare:** 2026-12-30
-**Pas curent:** **D08 — Stratul de siguranță**
+**Pas curent:** **D09 — Conectarea DJI și telemetria**
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -27,8 +27,8 @@ commit + push, apoi actualizarea acestui fișier.
 | D05 | [Lista misiunilor și descărcarea](d05-mission-list-download.md) | ✅ Completat |
 | D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ✅ Completat |
 | D07 | [Executorul de misiune](d07-mission-executor.md) | ✅ Completat |
-| D08 | [Stratul de siguranță](d08-safety.md) | ⏳ Următorul |
-| D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | ☐ |
+| D08 | [Stratul de siguranță](d08-safety.md) | ✅ Completat |
+| D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | ⏳ Următorul |
 | D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | ☐ |
 | D11 | [Ecranul de zbor](d11-flight-ui.md) | ☐ |
 | D12 | [Testele pe teren](d12-field-tests.md) | ☐ |
@@ -38,6 +38,26 @@ commit + push, apoi actualizarea acestui fișier.
 
 ## Note
 
+- **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`
+  (9 verificări: misiune validă, altitudine ≤ max_altitude ≤ 120 m, GPS ≥ 10 sateliți, Home
+  înregistrat, baterie ≥ 90% la start sau ≥ pragul misiunii la reluare, geofence/100 m,
+  confirmările pilotului pentru zonă liberă, VLOS și vânt) și `SafetyMonitor` independent, cu
+  priorități: pilot Abort > pilot RTH > pilot Pause/override > pierdere semnal > telemetrie
+  învechită (>1 s hover, >2 s RTH) > baterie sub prag (RTH + punct de reluare) > geofence cu
+  buffer (pauză imediată, RTH după 10 s fără intervenție) > distanță peste limită (pauză) >
+  altitudine peste limită (coborâre la limită). `SafetyConfig` poate doar înăspri pragurile și
+  nu are opțiune de dezactivare; `PreflightConfig` validează limite dure. Executorul are hook
+  opțional `preflightGate` (blochează `PREFLIGHT` cu `preflight_blocked`) și intrare prioritară
+  `safetyBatterySwap`; monitorul expune `notifyPilotIntervention`/`notifyPilotResume`, iar
+  jurnalul primește `geofence_breach`, `signal_lost`, `battery_swap_required`, erori de prag.
+  `SimulatedDroneController` are acum `setTelemetryFrozen` pentru testul de telemetrie
+  învechită. 16 teste noi: 7 în `PreflightCheckerTest` (fiecare check picat separat, mesaje,
+  prag reluare, proximitate geofence, config nereglabilă, integrare cu executorul) și 9 în
+  `SafetyMonitorTest` (pierdere semnal <200 ms + jurnal; geofence din vânt cu pauză <200 ms și
+  RTH la 10 s; intervenția pilotului anulează RTH automat; telemetrie oprită 1 s/2 s; baterie
+  50→20 cu RTH și snapshot de reluare; distanță; altitudine; pauză în timpul capturii fără poză
+  următoare; imposibilitatea relaxării/dezactivării). Total 52 teste automate; `gateD0` trece.
+  Aplicația urcă la 0.5.0.
 - **D07:** executorul de misiune este în `core:mission/executor`, Kotlin pur, folosind numai
   `DroneController`: `MissionExecutor` cu stările `IDLE → PREFLIGHT → READY → TAKEOFF → CLIMB →
   GOTO_POINT → CAPTURE → … → RTH → LANDING → DONE/ABORTED`, plus `PAUSED`, `BATTERY_SWAP`,

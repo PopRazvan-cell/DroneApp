@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import ro.agridrone.core.mission.MissionLeg
 import ro.agridrone.core.mission.MissionPlan
 import ro.agridrone.core.mission.PhotoPoint
+import ro.agridrone.core.mission.safety.PreflightReport
 import ro.agridrone.core.model.RunEventType
 import ro.agridrone.drone.api.DroneController
 import ro.agridrone.drone.api.Telemetry
@@ -37,6 +38,7 @@ class MissionExecutor(
     private val snapshotStore: ExecutorSnapshotStore? = null,
     private val config: ExecutorConfig = ExecutorConfig(),
     restoredSnapshot: ExecutorSnapshot? = null,
+    private val preflightGate: (() -> PreflightReport)? = null,
 ) {
     private val points: List<PhotoPoint> = mission.photoPoints.sortedBy { it.index }
     private val pointByIndex: Map<Int, PhotoPoint> = points.associateBy { it.index }
@@ -70,6 +72,8 @@ class MissionExecutor(
     private var takeoffStarted = false
     private var runStarted = restored != null
     private var finishedRun = false
+    private var lastPreflightBlockSignature: String? = null
+    private var requestedResumePointIndex: Int? = null
 
     private var homeLatitude: Double = 0.0
     private var homeLongitude: Double = 0.0
@@ -121,6 +125,11 @@ class MissionExecutor(
 
     fun safetyRth() {
         enqueue(ExecutorInput.SAFETY_RTH)
+    }
+
+    fun safetyBatterySwap(resumePointIndex: Int? = null) {
+        requestedResumePointIndex = resumePointIndex
+        enqueue(ExecutorInput.SAFETY_BATTERY_SWAP)
     }
 
     fun currentState(): ExecutorState = state
@@ -190,6 +199,7 @@ class MissionExecutor(
                 ExecutorInput.CONFIRM_BATTERY_SWAP -> handleBatterySwapConfirmed(nowMs)
                 ExecutorInput.SAFETY_PAUSE -> handlePause(PauseReason.SAFETY, nowMs)
                 ExecutorInput.SAFETY_RTH -> handleSafetyRth(nowMs)
+                ExecutorInput.SAFETY_BATTERY_SWAP -> handleSafetyBatterySwap(nowMs)
             }
         }
     }
@@ -211,6 +221,29 @@ class MissionExecutor(
     }
 
     private suspend fun runPreflight(nowMs: Long) {
+        val gate = preflightGate
+        if (gate != null) {
+            val report = gate()
+            if (!report.passed) {
+                val signature = report.failed.joinToString("|") { it.id.name }
+                if (signature != lastPreflightBlockSignature) {
+                    lastPreflightBlockSignature = signature
+                    journal.record(
+                        JournalEvent(
+                            type = RunEventType.ERROR,
+                            timestampMs = nowMs,
+                            details =
+                                mapOf(
+                                    "code" to "preflight_blocked",
+                                    "messages" to report.failureSummary,
+                                ),
+                        ),
+                    )
+                }
+                return
+            }
+            lastPreflightBlockSignature = null
+        }
         val telemetry = controller.telemetry.value
         val failure =
             when {
@@ -529,9 +562,10 @@ class MissionExecutor(
     private suspend fun enterRth(
         reason: RthReason,
         nowMs: Long,
+        emitBatterySwapEvent: Boolean = true,
     ) {
         rthReason = reason
-        if (reason == RthReason.BATTERY_SWAP) {
+        if (reason == RthReason.BATTERY_SWAP && emitBatterySwapEvent) {
             journal.record(
                 JournalEvent(
                     type = RunEventType.BATTERY_SWAP_REQUIRED,
@@ -789,6 +823,34 @@ class MissionExecutor(
         saveSnapshot(nowMs)
     }
 
+    private suspend fun handleSafetyBatterySwap(nowMs: Long) {
+        val requestedResume = requestedResumePointIndex
+        requestedResumePointIndex = null
+        val resume = requestedResume ?: nextPointIndex
+        when (state) {
+            ExecutorState.TAKEOFF,
+            ExecutorState.CLIMB,
+            ExecutorState.GOTO_POINT,
+            ExecutorState.CAPTURE,
+            ExecutorState.PAUSED,
+            -> {
+                resumePointIndex = resume
+                nextPointIndex = resume
+                enterRth(
+                    reason = RthReason.BATTERY_SWAP,
+                    nowMs = nowMs,
+                    emitBatterySwapEvent = false,
+                )
+            }
+            ExecutorState.RTH -> {
+                resumePointIndex = resume
+                rthReason = RthReason.BATTERY_SWAP
+                saveSnapshot(nowMs)
+            }
+            else -> Unit
+        }
+    }
+
     private suspend fun handleSafetyRth(nowMs: Long) {
         when (state) {
             ExecutorState.TAKEOFF,
@@ -977,6 +1039,7 @@ class MissionExecutor(
         CONFIRM_BATTERY_SWAP,
         SAFETY_PAUSE,
         SAFETY_RTH,
+        SAFETY_BATTERY_SWAP,
     }
 
     companion object {
@@ -987,6 +1050,7 @@ class MissionExecutor(
             journal: MissionRunJournal,
             snapshotStore: ExecutorSnapshotStore? = null,
             config: ExecutorConfig = ExecutorConfig(),
+            preflightGate: (() -> PreflightReport)? = null,
         ): MissionExecutor =
             MissionExecutor(
                 mission = mission,
@@ -996,6 +1060,7 @@ class MissionExecutor(
                 snapshotStore = snapshotStore,
                 config = config,
                 restoredSnapshot = snapshot,
+                preflightGate = preflightGate,
             )
 
         private const val CAPTURE_MODE_FLY_THROUGH = "fly_through"
