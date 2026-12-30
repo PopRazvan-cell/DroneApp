@@ -13,5 +13,9 @@ Reguli:
 - Numai modulul `drone:dji` importă clase DJI. Zborul se testează pe `drone:sim`.
 - Regulile de siguranță (contracte §9) nu se relaxează și nu se dezactivează.
 - Teste cu elice montate numai în D12, după treptele anterioare.
+- După orice modificare a aplicației Android: rulează `scripts/publish-apk-qr.sh`
+  (construiește APK-ul cu cheia reală, îl urcă în DroneWeb și generează codul QR) și
+  include în răspuns linkul APK, linkul codului QR și imaginea Markdown a codului QR,
+  ca utilizatorul să scaneze și să instaleze imediat versiunea nouă.
 
 Comenzi: `./gradlew test` · `./gradlew gateD1` · `./gradlew assembleDebug`

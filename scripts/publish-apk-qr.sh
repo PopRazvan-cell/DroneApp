@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Construiește APK-ul debug cu cheia DJI reală, îl urcă în DroneWeb și generează
+# un cod QR pentru instalare directă pe telefon.
+# Utilizare: scripts/publish-apk-qr.sh [--use-existing]
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+VERSION_NAME="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+if [ -z "$VERSION_NAME" ]; then
+    echo "Nu am putut citi versionName din app/build.gradle.kts" >&2
+    exit 1
+fi
+
+if [ "${1:-}" != "--use-existing" ]; then
+    if [ ! -f local.properties ] || ! grep -q '^DJI_APP_KEY=.' local.properties; then
+        echo "local.properties lipsește sau nu conține DJI_APP_KEY" >&2
+        exit 1
+    fi
+    docker run --rm --user root \
+        -v "$ROOT":/work \
+        -v /opt/android-sdk:/opt/android-sdk:ro \
+        -v /opt/android-sdk:/android-sdk:ro \
+        -v droneapp-gradle:/gradle \
+        -w /work \
+        -e GRADLE_USER_HOME=/gradle \
+        -e ANDROID_HOME=/android-sdk \
+        -e ANDROID_SDK_ROOT=/android-sdk \
+        gradle:8.7-jdk17 ./gradlew :app:assembleDebug --no-daemon --console=plain
+fi
+
+APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
+if [ ! -f "$APK" ]; then
+    echo "APK-ul lipsește: $APK" >&2
+    exit 1
+fi
+
+if docker image inspect droneapp-tools >/dev/null 2>&1; then
+    APK_KEY="$(docker run --rm --entrypoint sh \
+        -v "$ROOT":/work:ro \
+        -v /opt/android-sdk:/sdk:ro \
+        droneapp-tools -c '/sdk/build-tools/34.0.0/aapt dump xmltree /work/app/build/outputs/apk/debug/app-debug.apk AndroidManifest.xml | grep -A1 "com.dji.sdk.API_KEY" | sed -n "s/.*android:value([^)]*)=\"\([^\"]*\)\".*/\1/p" | head -n 1')"
+    LOCAL_KEY="$(sed -n 's/^DJI_APP_KEY=//p' local.properties | tr -d '\r' | tail -n 1)"
+    if [ -z "$APK_KEY" ] || [ "$APK_KEY" != "$LOCAL_KEY" ] || [ "$APK_KEY" = "test-dummy-key" ]; then
+        echo "Cheia DJI din APK nu corespunde cu local.properties; publicarea a fost oprită." >&2
+        exit 1
+    fi
+fi
+
+APK_NAME="droneapp-${VERSION_NAME}.apk"
+QR_NAME="droneapp-${VERSION_NAME}-qr.png"
+APK_URL="https://agridrone.binarysquad.club/downloads/${APK_NAME}"
+QR_URL="https://agridrone.binarysquad.club/downloads/${QR_NAME}"
+QR_TMP="/tmp/opencode/${QR_NAME}"
+
+mkdir -p /tmp/opencode
+uv run --quiet --with 'qrcode[pil]' python - "$APK_URL" "$QR_TMP" <<'PY'
+import sys
+import qrcode
+
+url, out_path = sys.argv[1], sys.argv[2]
+qr = qrcode.QRCode(
+    version=None,
+    error_correction=qrcode.constants.ERROR_CORRECT_M,
+    box_size=12,
+    border=4,
+)
+qr.add_data(url)
+qr.make(fit=True)
+img = qr.make_image(fill_color="black", back_color="white")
+img.save(out_path)
+PY
+
+docker cp "$APK" "droneweb-web-1:/tmp/${APK_NAME}"
+docker cp "$QR_TMP" "droneweb-web-1:/tmp/${QR_NAME}"
+docker exec --user root \
+    -e APK_NAME="$APK_NAME" \
+    -e QR_NAME="$QR_NAME" \
+    droneweb-web-1 sh -c '
+        set -eu
+        mkdir -p /usr/share/nginx/html/downloads
+        find /usr/share/nginx/html/downloads -maxdepth 1 -type f \
+            \( -name "droneapp-*.apk" -o -name "droneapp-*-qr.png" \) \
+            ! -name "$APK_NAME" ! -name "$QR_NAME" -delete
+        mv "/tmp/$APK_NAME" "/usr/share/nginx/html/downloads/$APK_NAME"
+        mv "/tmp/$QR_NAME" "/usr/share/nginx/html/downloads/$QR_NAME"
+        chown nginx:nginx \
+            "/usr/share/nginx/html/downloads/$APK_NAME" \
+            "/usr/share/nginx/html/downloads/$QR_NAME"
+        chmod 644 \
+            "/usr/share/nginx/html/downloads/$APK_NAME" \
+            "/usr/share/nginx/html/downloads/$QR_NAME"
+        ls -lh /usr/share/nginx/html/downloads/
+    '
+
+curl -fsSIL -m 20 "$APK_URL" >/dev/null
+curl -fsSIL -m 20 "$QR_URL" >/dev/null
+
+echo
+echo "Versiune: $VERSION_NAME"
+echo "APK:      $APK_URL"
+echo "QR:       $QR_URL"
+echo "Markdown: ![Cod QR DroneApp ${VERSION_NAME}](${QR_URL})"
