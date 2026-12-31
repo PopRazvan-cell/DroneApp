@@ -16,9 +16,29 @@ class SecureSettingsStore
     ) {
         private val preferences: SharedPreferences = createPreferences(context)
 
-        fun baseUrl(): String = preferences.getString(KEY_BASE_URL, "").orEmpty()
+        init {
+            val storedDefaultsVersion = preferences.getInt(KEY_DEFAULTS_VERSION, 0)
+            if (storedDefaultsVersion < CURRENT_DEFAULTS_VERSION) {
+                preferences
+                    .edit()
+                    .putString(KEY_BASE_URL, DEFAULT_BASE_URL)
+                    .putString(KEY_DEV_TOKEN, DEFAULT_DEV_TOKEN)
+                    .putInt(KEY_DEFAULTS_VERSION, CURRENT_DEFAULTS_VERSION)
+                    .apply()
+            }
+        }
 
-        fun devToken(): String = preferences.getString(KEY_DEV_TOKEN, "").orEmpty()
+        fun baseUrl(): String =
+            preferences
+                .getString(KEY_BASE_URL, DEFAULT_BASE_URL)
+                .orEmpty()
+                .ifBlank { DEFAULT_BASE_URL }
+
+        fun devToken(): String =
+            preferences
+                .getString(KEY_DEV_TOKEN, DEFAULT_DEV_TOKEN)
+                .orEmpty()
+                .ifBlank { DEFAULT_DEV_TOKEN }
 
         fun isConfigured(): Boolean = baseUrl().isNotBlank() && devToken().isNotBlank()
 
@@ -48,9 +68,13 @@ class SecureSettingsStore
             )
         }
 
-        private companion object {
-            const val PREFS_FILE = "droneapp_secure_settings"
-            const val KEY_BASE_URL = "api_base_url"
-            const val KEY_DEV_TOKEN = "dev_token"
+        companion object {
+            const val DEFAULT_BASE_URL = "https://api.agridrone.binarysquad.club"
+            const val DEFAULT_DEV_TOKEN = "dev-token"
+            private const val PREFS_FILE = "droneapp_secure_settings"
+            private const val KEY_BASE_URL = "api_base_url"
+            private const val KEY_DEV_TOKEN = "dev_token"
+            private const val KEY_DEFAULTS_VERSION = "defaults_version"
+            private const val CURRENT_DEFAULTS_VERSION = 1
         }
     }

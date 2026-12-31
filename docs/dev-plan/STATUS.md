@@ -76,7 +76,9 @@ commit + push, apoi actualizarea acestui fișier.
   `FpvView` deoarece modulul `drone:dji` nu avea activat plugin-ul Compose; în 0.6.5 am adăugat
   `buildFeatures { compose = true }` și `composeOptions` în `drone:dji`. În 0.6.6 `FpvView` folosește
   sursa explicită `UsbAccessoryService.VideoStreamSource.Camera` atât la `DJICodecManager`, cât și
-  la `sendDataToDecoder`, ca în sample-ul oficial DJI 4.18.
+  la `sendDataToDecoder`, ca în sample-ul oficial DJI 4.18. În 0.6.7 URL-ul API și tokenul sunt
+  hardcodate ca valori implicite (`https://api.agridrone.binarysquad.club`, `dev-token`) și se
+  aplică automat la instalare/actualizare, fără completare manuală în Setări.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`
   (9 verificări: misiune validă, altitudine ≤ max_altitude ≤ 120 m, GPS ≥ 10 sateliți, Home
   înregistrat, baterie ≥ 90% la start sau ≥ pragul misiunii la reluare, geofence/100 m,
