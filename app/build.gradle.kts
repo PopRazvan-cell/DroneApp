@@ -35,8 +35,8 @@ android {
         applicationId = "ro.agridrone.droneapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 14
-        versionName = "0.6.4"
+        versionCode = 15
+        versionName = "0.6.5"
 
         multiDexEnabled = true
         manifestPlaceholders["DJI_APP_KEY"] = djiAppKey
