@@ -17,6 +17,8 @@ import ro.agridrone.drone.dji.DjiSdkManager
 import ro.agridrone.drone.dji.DjiSdkRegistrationState
 import ro.agridrone.drone.dji.DjiSdkState
 import ro.agridrone.drone.dji.DjiSdkStatus
+import ro.agridrone.drone.dji.video.DjiVideoMonitor
+import ro.agridrone.drone.dji.video.DjiVideoStatus
 import ro.agridrone.droneapp.CrashLogger
 import javax.inject.Inject
 import javax.inject.Provider
@@ -30,6 +32,7 @@ class DjiDiagnosticViewModel
     ) : ViewModel() {
         val sdkStatus: StateFlow<DjiSdkStatus> = DjiSdkState.sdkStatus
         val productStatus: StateFlow<DjiProductStatus> = DjiSdkState.productStatus
+        val videoStatus: StateFlow<DjiVideoStatus> = DjiVideoMonitor.status
 
         private val _diagnostics = MutableStateFlow(DjiRawDiagnostics())
         val diagnostics: StateFlow<DjiRawDiagnostics> = _diagnostics.asStateFlow()

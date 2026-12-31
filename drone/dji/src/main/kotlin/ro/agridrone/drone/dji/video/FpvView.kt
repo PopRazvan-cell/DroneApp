@@ -3,8 +3,8 @@
 package ro.agridrone.drone.dji.video
 
 import android.content.Context
-import android.graphics.SurfaceTexture
-import android.view.TextureView
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -16,17 +16,18 @@ import dji.sdk.codec.DJICodecManager
 fun FpvView(modifier: Modifier = Modifier) {
     AndroidView(
         modifier = modifier,
-        factory = { context -> DjiVideoTextureView(context) },
+        factory = { context -> DjiFpvSurfaceView(context) },
     )
 }
 
-private class DjiVideoTextureView(
+private class DjiFpvSurfaceView(
     context: Context,
-) : TextureView(context),
-    TextureView.SurfaceTextureListener {
+) : SurfaceView(context),
+    SurfaceHolder.Callback {
     private var codecManager: DJICodecManager? = null
     private val videoDataListener =
         VideoFeeder.VideoDataListener { videoBuffer, size ->
+            DjiVideoMonitor.onFrame(size)
             codecManager?.sendDataToDecoder(
                 videoBuffer,
                 size,
@@ -35,40 +36,34 @@ private class DjiVideoTextureView(
         }
 
     init {
-        surfaceTextureListener = this
+        holder.addCallback(this)
     }
 
-    override fun onSurfaceTextureAvailable(
-        surface: SurfaceTexture,
-        width: Int,
-        height: Int,
-    ) {
+    override fun surfaceCreated(holder: SurfaceHolder) {
         cleanup()
         codecManager =
             DJICodecManager(
                 context,
-                surface,
+                holder,
                 width,
                 height,
                 UsbAccessoryService.VideoStreamSource.Camera,
             )
-        VideoFeeder.getInstance().primaryVideoFeed?.addVideoDataListener(videoDataListener)
+        val registered =
+            VideoFeeder.getInstance().primaryVideoFeed?.addVideoDataListener(videoDataListener) == true
+        DjiVideoMonitor.onSurfaceCreated(listenerRegistered = registered)
     }
 
-    override fun onSurfaceTextureSizeChanged(
-        surface: SurfaceTexture,
+    override fun surfaceChanged(
+        holder: SurfaceHolder,
+        format: Int,
         width: Int,
         height: Int,
-    ) {
-        codecManager?.onSurfaceSizeChanged(ROTATION_ZERO, width, height)
-    }
+    ): Unit = Unit
 
-    override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
         cleanup()
-        return true
     }
-
-    override fun onSurfaceTextureUpdated(surface: SurfaceTexture): Unit = Unit
 
     override fun onDetachedFromWindow() {
         cleanup()
@@ -84,9 +79,6 @@ private class DjiVideoTextureView(
             codecManager?.destroyCodec()
         }
         codecManager = null
-    }
-
-    private companion object {
-        const val ROTATION_ZERO = 0
+        DjiVideoMonitor.onSurfaceDestroyed()
     }
 }

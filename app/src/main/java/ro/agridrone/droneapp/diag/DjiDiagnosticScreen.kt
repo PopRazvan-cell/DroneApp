@@ -33,6 +33,7 @@ import ro.agridrone.drone.dji.DjiProductStatus
 import ro.agridrone.drone.dji.DjiRawDiagnostics
 import ro.agridrone.drone.dji.DjiSdkRegistrationState
 import ro.agridrone.drone.dji.DjiSdkStatus
+import ro.agridrone.drone.dji.video.DjiVideoStatus
 import ro.agridrone.drone.dji.video.FpvView
 import ro.agridrone.droneapp.CrashLogger
 
@@ -47,6 +48,7 @@ fun DjiDiagnosticScreen(
     val telemetry by viewModel.telemetry.collectAsState()
     val connectionMessage by viewModel.connectionMessage.collectAsState()
     val lastCrash by viewModel.lastCrash.collectAsState()
+    val videoStatus by viewModel.videoStatus.collectAsState()
     val context = LocalContext.current
     var showVideo by remember { mutableStateOf(false) }
 
@@ -116,11 +118,25 @@ fun DjiDiagnosticScreen(
                         .height(220.dp),
             )
         }
+        VideoStatusSection(videoStatus)
         SdkSection(sdkStatus)
         ProductSection(productStatus)
         TelemetrySection(telemetry)
         RawDiagnosticsSection(diagnostics)
     }
+}
+
+@Composable
+private fun VideoStatusSection(status: DjiVideoStatus) {
+    SectionHeader("Video FPV")
+    DiagnosticRow(
+        "Suprafață / listener",
+        "${status.surfaceReady} / ${status.listenerRegistered}",
+    )
+    DiagnosticRow(
+        "Cadre primite / ultimul cadru",
+        "${status.framesReceived} / ${status.lastFrameSize} bytes la ${status.lastFrameAtMs}",
+    )
 }
 
 @Composable
