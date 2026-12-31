@@ -149,6 +149,10 @@ private fun VideoStatusSection(status: DjiVideoStatus) {
         "Cadre primite / ultimul cadru",
         "${status.framesReceived} / ${status.lastFrameSize} bytes la ${status.lastFrameAtMs}",
     )
+    DiagnosticRow(
+        "Decoder / rezoluție video",
+        "ok=${status.decoderOk} / ${status.decoderWidth} x ${status.decoderHeight}",
+    )
 }
 
 @Composable

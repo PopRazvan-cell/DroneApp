@@ -3,6 +3,8 @@
 package ro.agridrone.drone.dji.video
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import androidx.compose.runtime.Composable
@@ -29,6 +31,21 @@ private class DjiFpvSurfaceView(
     private var surfaceWidth = 0
     private var surfaceHeight = 0
     private var listenerRegistered = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val decoderStatsRunnable =
+        object : Runnable {
+            override fun run() {
+                val manager = codecManager
+                if (manager != null) {
+                    DjiVideoMonitor.onDecoderStatus(
+                        width = manager.videoWidth ?: 0,
+                        height = manager.videoHeight ?: 0,
+                        decoderOk = runCatching { manager.isDecoderOK }.getOrDefault(false),
+                    )
+                    mainHandler.postDelayed(this, DECODER_STATS_INTERVAL_MS)
+                }
+            }
+        }
     private val videoDataListener =
         VideoFeeder.VideoDataListener { videoBuffer, size ->
             DjiVideoMonitor.onFrame(size)
@@ -101,13 +118,15 @@ private class DjiFpvSurfaceView(
                     UsbAccessoryService.VideoStreamSource.Camera,
                 )
             DjiVideoMonitor.onCodecCreated(surfaceWidth, surfaceHeight)
-            runCatching { codecManager?.resetKeyFrame() }
+            mainHandler.removeCallbacks(decoderStatsRunnable)
+            mainHandler.post(decoderStatsRunnable)
         } else {
             runCatching { existing.onSurfaceSizeChanged(ROTATION_ZERO, surfaceWidth, surfaceHeight) }
         }
     }
 
     private fun cleanup() {
+        mainHandler.removeCallbacks(decoderStatsRunnable)
         if (listenerRegistered) {
             runCatching {
                 VideoFeeder.getInstance().primaryVideoFeed?.removeVideoDataListener(videoDataListener)
@@ -124,5 +143,6 @@ private class DjiFpvSurfaceView(
 
     private companion object {
         const val ROTATION_ZERO = 0
+        const val DECODER_STATS_INTERVAL_MS = 1_000L
     }
 }

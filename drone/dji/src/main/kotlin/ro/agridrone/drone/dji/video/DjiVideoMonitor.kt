@@ -14,6 +14,9 @@ data class DjiVideoStatus(
     val framesReceived: Long = 0L,
     val lastFrameSize: Int = 0,
     val lastFrameAtMs: Long = 0L,
+    val decoderWidth: Int = 0,
+    val decoderHeight: Int = 0,
+    val decoderOk: Boolean = false,
 )
 
 object DjiVideoMonitor {
@@ -62,6 +65,22 @@ object DjiVideoMonitor {
                     codecCreated = true,
                     surfaceWidth = width,
                     surfaceHeight = height,
+                )
+            }
+        }
+    }
+
+    internal fun onDecoderStatus(
+        width: Int,
+        height: Int,
+        decoderOk: Boolean,
+    ) {
+        synchronized(lock) {
+            _status.update {
+                it.copy(
+                    decoderWidth = width,
+                    decoderHeight = height,
+                    decoderOk = decoderOk,
                 )
             }
         }
