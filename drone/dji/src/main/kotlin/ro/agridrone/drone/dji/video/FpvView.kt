@@ -8,6 +8,7 @@ import android.view.TextureView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import dji.midware.usb.P3.UsbAccessoryService
 import dji.sdk.camera.VideoFeeder
 import dji.sdk.codec.DJICodecManager
 
@@ -26,7 +27,11 @@ private class DjiVideoTextureView(
     private var codecManager: DJICodecManager? = null
     private val videoDataListener =
         VideoFeeder.VideoDataListener { videoBuffer, size ->
-            codecManager?.sendDataToDecoder(videoBuffer, size)
+            codecManager?.sendDataToDecoder(
+                videoBuffer,
+                size,
+                UsbAccessoryService.VideoStreamSource.Camera.getIndex(),
+            )
         }
 
     init {
@@ -39,7 +44,14 @@ private class DjiVideoTextureView(
         height: Int,
     ) {
         cleanup()
-        codecManager = DJICodecManager(context, surface, width, height)
+        codecManager =
+            DJICodecManager(
+                context,
+                surface,
+                width,
+                height,
+                UsbAccessoryService.VideoStreamSource.Camera,
+            )
         VideoFeeder.getInstance().primaryVideoFeed?.addVideoDataListener(videoDataListener)
     }
 
@@ -67,7 +79,10 @@ private class DjiVideoTextureView(
         runCatching {
             VideoFeeder.getInstance().primaryVideoFeed?.removeVideoDataListener(videoDataListener)
         }
-        runCatching { codecManager?.destroyCodec() }
+        runCatching {
+            codecManager?.cleanSurface()
+            codecManager?.destroyCodec()
+        }
         codecManager = null
     }
 
