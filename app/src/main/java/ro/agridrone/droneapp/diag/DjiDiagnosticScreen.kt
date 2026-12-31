@@ -56,7 +56,6 @@ fun DjiDiagnosticScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -72,16 +71,6 @@ fun DjiDiagnosticScreen(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(start = 8.dp),
             )
-        }
-        lastCrash?.let { crash ->
-            Text(
-                text = "Ultimul crash înregistrat:\n$crash",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-            TextButton(onClick = viewModel::clearCrash) {
-                Text("Șterge raportul de crash")
-            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = viewModel::startSdk) {
@@ -118,11 +107,30 @@ fun DjiDiagnosticScreen(
                         .height(220.dp),
             )
         }
-        VideoStatusSection(videoStatus)
-        SdkSection(sdkStatus)
-        ProductSection(productStatus)
-        TelemetrySection(telemetry)
-        RawDiagnosticsSection(diagnostics)
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            lastCrash?.let { crash ->
+                Text(
+                    text = "Ultimul crash înregistrat:\n$crash",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                TextButton(onClick = viewModel::clearCrash) {
+                    Text("Șterge raportul de crash")
+                }
+            }
+            VideoStatusSection(videoStatus)
+            SdkSection(sdkStatus)
+            ProductSection(productStatus)
+            TelemetrySection(telemetry)
+            RawDiagnosticsSection(diagnostics)
+        }
     }
 }
 
@@ -130,8 +138,12 @@ fun DjiDiagnosticScreen(
 private fun VideoStatusSection(status: DjiVideoStatus) {
     SectionHeader("Video FPV")
     DiagnosticRow(
-        "Suprafață / listener",
-        "${status.surfaceReady} / ${status.listenerRegistered}",
+        "Suprafață / listener / codec",
+        "${status.surfaceReady} / ${status.listenerRegistered} / ${status.codecCreated}",
+    )
+    DiagnosticRow(
+        "Dimensiune suprafață",
+        "${status.surfaceWidth} x ${status.surfaceHeight}",
     )
     DiagnosticRow(
         "Cadre primite / ultimul cadru",

@@ -25,6 +25,10 @@ private class DjiFpvSurfaceView(
 ) : SurfaceView(context),
     SurfaceHolder.Callback {
     private var codecManager: DJICodecManager? = null
+    private var surfaceHolder: SurfaceHolder? = null
+    private var surfaceWidth = 0
+    private var surfaceHeight = 0
+    private var listenerRegistered = false
     private val videoDataListener =
         VideoFeeder.VideoDataListener { videoBuffer, size ->
             DjiVideoMonitor.onFrame(size)
@@ -40,18 +44,10 @@ private class DjiFpvSurfaceView(
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
-        cleanup()
-        codecManager =
-            DJICodecManager(
-                context,
-                holder,
-                width,
-                height,
-                UsbAccessoryService.VideoStreamSource.Camera,
-            )
-        val registered =
-            VideoFeeder.getInstance().primaryVideoFeed?.addVideoDataListener(videoDataListener) == true
-        DjiVideoMonitor.onSurfaceCreated(listenerRegistered = registered)
+        surfaceHolder = holder
+        DjiVideoMonitor.onSurfaceCreated()
+        ensureListener()
+        ensureCodec()
     }
 
     override fun surfaceChanged(
@@ -59,7 +55,14 @@ private class DjiFpvSurfaceView(
         format: Int,
         width: Int,
         height: Int,
-    ): Unit = Unit
+    ) {
+        surfaceHolder = holder
+        surfaceWidth = width
+        surfaceHeight = height
+        DjiVideoMonitor.onSurfaceSizeChanged(width, height)
+        ensureListener()
+        ensureCodec()
+    }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         cleanup()
@@ -70,9 +73,46 @@ private class DjiFpvSurfaceView(
         super.onDetachedFromWindow()
     }
 
+    private fun ensureListener() {
+        if (listenerRegistered) {
+            return
+        }
+        val added =
+            VideoFeeder.getInstance().primaryVideoFeed?.addVideoDataListener(videoDataListener) == true
+        if (added) {
+            listenerRegistered = true
+        }
+        DjiVideoMonitor.onListenerRegistered(added)
+    }
+
+    private fun ensureCodec() {
+        val holder = surfaceHolder ?: return
+        if (surfaceWidth <= 0 || surfaceHeight <= 0) {
+            return
+        }
+        val existing = codecManager
+        if (existing == null) {
+            codecManager =
+                DJICodecManager(
+                    context,
+                    holder,
+                    surfaceWidth,
+                    surfaceHeight,
+                    UsbAccessoryService.VideoStreamSource.Camera,
+                )
+            DjiVideoMonitor.onCodecCreated(surfaceWidth, surfaceHeight)
+            runCatching { codecManager?.resetKeyFrame() }
+        } else {
+            runCatching { existing.onSurfaceSizeChanged(ROTATION_ZERO, surfaceWidth, surfaceHeight) }
+        }
+    }
+
     private fun cleanup() {
-        runCatching {
-            VideoFeeder.getInstance().primaryVideoFeed?.removeVideoDataListener(videoDataListener)
+        if (listenerRegistered) {
+            runCatching {
+                VideoFeeder.getInstance().primaryVideoFeed?.removeVideoDataListener(videoDataListener)
+            }
+            listenerRegistered = false
         }
         runCatching {
             codecManager?.cleanSurface()
@@ -80,5 +120,9 @@ private class DjiFpvSurfaceView(
         }
         codecManager = null
         DjiVideoMonitor.onSurfaceDestroyed()
+    }
+
+    private companion object {
+        const val ROTATION_ZERO = 0
     }
 }
