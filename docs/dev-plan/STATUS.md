@@ -1,7 +1,7 @@
 # Starea implementării
 
 **Ultima actualizare:** 2027-01-01
-**Pas curent:** **D10 — implementat; urmează testarea manuală în simulatorul DJI, fără elice**
+**Pas curent:** **D10 — componente testate în simulatorul DJI (fără elice); urmează D11**
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -29,7 +29,7 @@ commit + push, apoi actualizarea acestui fișier.
 | D07 | [Executorul de misiune](d07-mission-executor.md) | ✅ Completat |
 | D08 | [Stratul de siguranță](d08-safety.md) | ✅ Completat |
 | D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | ✅ Completat (0.6.13; verificat pe hardware) |
-| D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | 🔧 Implementat; testare manuală în simulatorul DJI rămasă |
+| D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | 🔧 Componente testate în simulator; misiunea de 50 puncte se validează în D11 |
 | D11 | [Ecranul de zbor](d11-flight-ui.md) | ☐ |
 | D12 | [Testele pe teren](d12-field-tests.md) | ☐ |
 | D13 | [Raportarea zborului](d13-run-reporting.md) | ☐ |
@@ -113,7 +113,11 @@ commit + push, apoi actualizarea acestui fișier.
   deconectare. În ecranul de diagnostic (debug) sunt butoane pentru simulatorul DJI, decolare/aterizare/
   RTH, activare/dezactivare Virtual Stick, pulsuri pe fiecare axă, gimbal -90°, foto și setare Home,
   plus afișarea jitter-ului. Testele unitare noi acoperă maparea axelor NED→DJI, limitările și
-  evenimentul `Landed`; `gateD0` trece. Testarea manuală în simulatorul DJI (fără elice) rămâne de făcut.
+  evenimentul `Landed`; `gateD0` trece. Pe 0.7.0 toate testele de componente în simulatorul DJI,
+  fără elice, au trecut: decolare/aterizare/RTH, Virtual Stick pe fiecare axă, jitter < 30 ms,
+  gimbal -90°, foto cu confirmare, oprire Virtual Stick din RC-N1/Pause/RTH și pornire/oprire
+  simulator. Rămâne validarea misiunii complete de 50 de puncte cu executorul, după legarea
+  ecranului de zbor în D11.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`
   (9 verificări: misiune validă, altitudine ≤ max_altitude ≤ 120 m, GPS ≥ 10 sateliți, Home
   înregistrat, baterie ≥ 90% la start sau ≥ pragul misiunii la reluare, geofence/100 m,
