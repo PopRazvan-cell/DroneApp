@@ -11,6 +11,11 @@ package ro.agridrone.drone.dji
 
 import dji.common.battery.BatteryState
 import dji.common.flightcontroller.FlightControllerState
+import dji.common.flightcontroller.LocationCoordinate3D
+import dji.common.model.LocationCoordinate2D
+import dji.keysdk.FlightControllerKey
+import dji.keysdk.KeyManager
+import dji.keysdk.callback.KeyListener
 import dji.sdk.base.BaseProduct
 import dji.sdk.base.DJIDiagnostics
 import dji.sdk.battery.Battery
@@ -58,6 +63,10 @@ data class DjiRawDiagnostics(
     val homeLocationSet: Boolean? = null,
     val homeLatitude: Double? = null,
     val homeLongitude: Double? = null,
+    val keyedLatitude: Double? = null,
+    val keyedLongitude: Double? = null,
+    val keyedHomeLatitude: Double? = null,
+    val keyedHomeLongitude: Double? = null,
     val batteryPercent: Int? = null,
     val batteryVoltageMv: Int? = null,
     val batteryCurrentMa: Int? = null,
@@ -104,6 +113,18 @@ class DjiMini2Controller : DroneController, AutoCloseable {
     private var battery: Battery? = null
     private var latestFlightState: FlightControllerState? = null
     private var latestBatteryState: BatteryState? = null
+    private var keyedLocation: LocationCoordinate3D? = null
+    private var keyedHomeLocation: LocationCoordinate2D? = null
+    private val aircraftLocationKey by lazy {
+        FlightControllerKey.create(FlightControllerKey.AIRCRAFT_LOCATION)
+    }
+    private val homeLocationKey by lazy {
+        FlightControllerKey.create(FlightControllerKey.HOME_LOCATION)
+    }
+    private val aircraftLocationListener =
+        KeyListener { _, newValue -> onKeyedLocation(newValue as? LocationCoordinate3D) }
+    private val homeLocationListener =
+        KeyListener { _, newValue -> onKeyedHomeLocation(newValue as? LocationCoordinate2D) }
     private var eventSnapshot: DjiEventSnapshot? = null
     private var diagnosticsItems: List<DjiDiagnosticItem> = emptyList()
     private var recentEvents = ArrayDeque<String>()
@@ -269,6 +290,25 @@ class DjiMini2Controller : DroneController, AutoCloseable {
             onSignalQuality(uplink = false, quality = quality)
         }
         aircraft.setDiagnosticsInformationCallback { diagnostics -> onDiagnostics(diagnostics) }
+        attachKeyedLocationListenersLocked()
+    }
+
+    private fun attachKeyedLocationListenersLocked() {
+        runCatching {
+            val keyManager = KeyManager.getInstance()
+            keyManager.addListener(aircraftLocationKey, aircraftLocationListener)
+            keyManager.addListener(homeLocationKey, homeLocationListener)
+        }
+    }
+
+    private fun detachKeyedLocationListenersLocked() {
+        keyedLocation = null
+        keyedHomeLocation = null
+        runCatching {
+            val keyManager = KeyManager.getInstance()
+            keyManager.removeListener(aircraftLocationListener)
+            keyManager.removeListener(homeLocationListener)
+        }
     }
 
     private fun detachProduct() {
@@ -286,6 +326,7 @@ class DjiMini2Controller : DroneController, AutoCloseable {
         runCatching { currentProduct?.setDiagnosticsInformationCallback(null) }
         runCatching { (currentProduct as? Aircraft)?.airLink?.setUplinkSignalQualityCallback { _ -> Unit } }
         runCatching { (currentProduct as? Aircraft)?.airLink?.setDownlinkSignalQualityCallback { _ -> Unit } }
+        detachKeyedLocationListenersLocked()
         flightController = null
         battery = null
         product = null
@@ -302,6 +343,28 @@ class DjiMini2Controller : DroneController, AutoCloseable {
             }
             latestFlightState = state
             processEventMapping(System.currentTimeMillis())
+            publishTelemetry()
+            publishDiagnostics(System.currentTimeMillis())
+        }
+    }
+
+    private fun onKeyedLocation(location: LocationCoordinate3D?) {
+        synchronized(lock) {
+            if (product == null || location == null) {
+                return
+            }
+            keyedLocation = location
+            publishTelemetry()
+            publishDiagnostics(System.currentTimeMillis())
+        }
+    }
+
+    private fun onKeyedHomeLocation(location: LocationCoordinate2D?) {
+        synchronized(lock) {
+            if (product == null || location == null) {
+                return
+            }
+            keyedHomeLocation = location
             publishTelemetry()
             publishDiagnostics(System.currentTimeMillis())
         }
@@ -427,7 +490,10 @@ class DjiMini2Controller : DroneController, AutoCloseable {
             )
         _telemetry.value =
             DjiTelemetryMapper.map(
-                flightState = latestFlightState?.let(::DjiSdkFlightStateSource),
+                flightState =
+                    latestFlightState?.let { state ->
+                        DjiSdkFlightStateSource(state, keyedLocation, keyedHomeLocation)
+                    },
                 batteryState = latestBatteryState?.let(::DjiSdkBatteryStateSource),
                 context = context,
             )
@@ -462,6 +528,10 @@ class DjiMini2Controller : DroneController, AutoCloseable {
                 homeLocationSet = state?.isHomeLocationSet,
                 homeLatitude = home?.latitude,
                 homeLongitude = home?.longitude,
+                keyedLatitude = keyedLocation?.latitude,
+                keyedLongitude = keyedLocation?.longitude,
+                keyedHomeLatitude = keyedHomeLocation?.latitude,
+                keyedHomeLongitude = keyedHomeLocation?.longitude,
                 batteryPercent = batteryState?.chargeRemainingInPercent,
                 batteryVoltageMv = batteryState?.voltage,
                 batteryCurrentMa = batteryState?.current,

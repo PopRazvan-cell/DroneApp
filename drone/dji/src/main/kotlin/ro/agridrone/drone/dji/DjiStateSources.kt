@@ -6,6 +6,27 @@ import dji.common.flightcontroller.FlightControllerState
 import dji.common.flightcontroller.FlightMode
 import dji.common.flightcontroller.FlightWindWarning
 import dji.common.flightcontroller.GoHomeExecutionState
+import dji.common.flightcontroller.LocationCoordinate3D
+import dji.common.model.LocationCoordinate2D
+
+internal object DjiLocationValidator {
+    private const val MIN_LATITUDE = -90.0
+    private const val MAX_LATITUDE = 90.0
+    private const val MIN_LONGITUDE = -180.0
+    private const val MAX_LONGITUDE = 180.0
+
+    fun isValid(
+        latitude: Double?,
+        longitude: Double?,
+    ): Boolean =
+        latitude != null &&
+            longitude != null &&
+            latitude.isFinite() &&
+            longitude.isFinite() &&
+            latitude in MIN_LATITUDE..MAX_LATITUDE &&
+            longitude in MIN_LONGITUDE..MAX_LONGITUDE &&
+            (latitude != 0.0 || longitude != 0.0)
+}
 
 /**
  * Interfață normalizată peste FlightControllerState, ca maparea să poată fi
@@ -44,19 +65,41 @@ interface DjiBatteryStateSource {
 
 class DjiSdkFlightStateSource(
     private val state: FlightControllerState,
+    private val keyedLocation: LocationCoordinate3D? = null,
+    private val keyedHomeLocation: LocationCoordinate2D? = null,
 ) : DjiFlightStateSource {
+    private fun resolvedLocation(): LocationCoordinate3D? {
+        val current = state.aircraftLocation
+        return when {
+            DjiLocationValidator.isValid(current?.latitude, current?.longitude) -> current
+            DjiLocationValidator.isValid(keyedLocation?.latitude, keyedLocation?.longitude) -> keyedLocation
+            else -> current
+        }
+    }
+
+    private fun resolvedHomeLocation(): LocationCoordinate2D? {
+        val current = state.homeLocation
+        return when {
+            DjiLocationValidator.isValid(current?.latitude, current?.longitude) -> current
+            DjiLocationValidator.isValid(keyedHomeLocation?.latitude, keyedHomeLocation?.longitude) -> keyedHomeLocation
+            else -> current
+        }
+    }
+
     override val latitude: Double?
-        get() = state.aircraftLocation?.latitude
+        get() = resolvedLocation()?.latitude
     override val longitude: Double?
-        get() = state.aircraftLocation?.longitude
+        get() = resolvedLocation()?.longitude
     override val altitudeM: Float?
-        get() = state.aircraftLocation?.altitude
+        get() = resolvedLocation()?.altitude
     override val homeLatitude: Double?
-        get() = state.homeLocation?.latitude
+        get() = resolvedHomeLocation()?.latitude
     override val homeLongitude: Double?
-        get() = state.homeLocation?.longitude
+        get() = resolvedHomeLocation()?.longitude
     override val homeLocationSet: Boolean
-        get() = state.isHomeLocationSet
+        get() =
+            state.isHomeLocationSet ||
+                DjiLocationValidator.isValid(keyedHomeLocation?.latitude, keyedHomeLocation?.longitude)
     override val velocityX: Float
         get() = state.velocityX
     override val velocityY: Float

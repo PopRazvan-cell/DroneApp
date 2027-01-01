@@ -28,7 +28,7 @@ commit + push, apoi actualizarea acestui fișier.
 | D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ✅ Completat |
 | D07 | [Executorul de misiune](d07-mission-executor.md) | ✅ Completat |
 | D08 | [Stratul de siguranță](d08-safety.md) | ✅ Completat |
-| D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | 🔧 Implementat; FPV confirmat pe hardware, GPS de verificat în exterior |
+| D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | 🔧 Implementat; FPV + reconectare confirmate, GPS lat/lon de verificat după 0.6.13 |
 | D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | ☐ |
 | D11 | [Ecranul de zbor](d11-flight-ui.md) | ☐ |
 | D12 | [Testele pe teren](d12-field-tests.md) | ☐ |
@@ -90,8 +90,12 @@ commit + push, apoi actualizarea acestui fișier.
   FPV pornește și afișează imaginea cu decodorul software, cu o mică întârziere vizuală acceptată;
   conectarea USB funcționează. Conectarea: `MainActivity` este `singleTop` și retransmite SDK-ului
   evenimentul USB, produsul este recitit când apar componentele, iar diagnosticul arată accesoriul
-  USB și permisiunea. Rămâne de confirmat pe hardware deconectarea cablului (< 2 s, fără crash) și
-  telemetria GPS în exterior (sateliți + lat/lon, comparație cu DJI Fly). În 0.6.7 URL-ul API și tokenul sunt
+  USB și permisiunea. Deconectarea/reconectarea cablului funcționează pe hardware. În 0.6.13 se
+  adaugă permisiunile Android `ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` (cerute la pornire și din
+  ecranul de diagnostic), citirea poziției și prin Keyed Interface (`FlightControllerKey.AIRCRAFT_LOCATION`
+  și `HOME_LOCATION`) ca fallback când starea clasică raportează `NaN`/`0,0`, validarea coordonatelor și
+  diagnostic pentru ambele surse. Rămâne de confirmat pe hardware telemetria GPS în exterior (sateliți +
+  lat/lon, comparație cu DJI Fly). În 0.6.7 URL-ul API și tokenul sunt
   hardcodate ca valori implicite (`https://api.agridrone.binarysquad.club`, `dev-token`) și se
   aplică automat la instalare/actualizare, fără completare manuală în Setări.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`

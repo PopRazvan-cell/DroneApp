@@ -25,8 +25,7 @@ object DjiTelemetryMapper {
         val altitude = finiteOrZero(flightState?.altitudeM?.toDouble())
         val homeRecorded =
             flightState?.homeLocationSet == true &&
-                flightState.homeLatitude?.isFinite() == true &&
-                flightState.homeLongitude?.isFinite() == true
+                DjiLocationValidator.isValid(flightState.homeLatitude, flightState.homeLongitude)
         val homeLatitude = if (homeRecorded) flightState?.homeLatitude ?: 0.0 else 0.0
         val homeLongitude = if (homeRecorded) flightState?.homeLongitude ?: 0.0 else 0.0
         val batteryPct =

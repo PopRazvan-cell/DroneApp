@@ -2,6 +2,10 @@
 
 package ro.agridrone.droneapp.diag
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.delay
 import ro.agridrone.drone.api.Telemetry
@@ -54,6 +59,11 @@ fun DjiDiagnosticScreen(
     val lastCrash by viewModel.lastCrash.collectAsState()
     val videoStatus by viewModel.videoStatus.collectAsState()
     val context = LocalContext.current
+    val hasLocationPermission =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+    val locationPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     val usbStatus by produceState(DjiUsbStatus()) {
         while (true) {
             value = DjiUsbLink.status(context)
@@ -99,6 +109,20 @@ fun DjiDiagnosticScreen(
                 Text("Conectează / verifică produsul")
             }
         }
+        if (!hasLocationPermission) {
+            Button(
+                onClick = {
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION,
+                        ),
+                    )
+                },
+            ) {
+                Text("Permite locația (GPS)")
+            }
+        }
         connectionMessage?.let { message ->
             Text(message, style = MaterialTheme.typography.bodyMedium)
         }
@@ -142,6 +166,7 @@ fun DjiDiagnosticScreen(
             }
             VideoStatusSection(videoStatus)
             UsbSection(usbStatus)
+            PermissionSection(hasLocationPermission)
             SdkSection(sdkStatus)
             ProductSection(productStatus)
             TelemetrySection(telemetry)
@@ -179,6 +204,12 @@ private fun VideoStatusSection(status: DjiVideoStatus) {
 private fun UsbSection(status: DjiUsbStatus) {
     SectionHeader("Telecomandă USB")
     DiagnosticRow("Accesoriu / permisiune", "${status.accessory ?: "nedetectat"} / ${status.permissionGranted}")
+}
+
+@Composable
+private fun PermissionSection(hasLocationPermission: Boolean) {
+    SectionHeader("Permisiuni")
+    DiagnosticRow("Locație precisă (GPS)", hasLocationPermission.toString())
 }
 
 @Composable
@@ -238,6 +269,10 @@ private fun RawDiagnosticsSection(diagnostics: DjiRawDiagnostics) {
         "${diagnostics.isFlying} / ${diagnostics.isGoingHome} / ${diagnostics.goHomeExecutionState}",
     )
     DiagnosticRow("Aircraft location", "${diagnostics.latitude}, ${diagnostics.longitude}, ${diagnostics.altitudeM} m")
+    DiagnosticRow(
+        "Locație keyed (fallback)",
+        "${diagnostics.keyedLatitude}, ${diagnostics.keyedLongitude}",
+    )
     DiagnosticRow("Velocity X/Y/Z", "${diagnostics.velocityX} / ${diagnostics.velocityY} / ${diagnostics.velocityZ}")
     DiagnosticRow(
         "Head direction / sateliți / GPS",
@@ -246,6 +281,10 @@ private fun RawDiagnosticsSection(diagnostics: DjiRawDiagnostics) {
     DiagnosticRow(
         "Home set / lat / lon",
         "${diagnostics.homeLocationSet} / ${diagnostics.homeLatitude} / ${diagnostics.homeLongitude}",
+    )
+    DiagnosticRow(
+        "Home keyed (fallback)",
+        "${diagnostics.keyedHomeLatitude} / ${diagnostics.keyedHomeLongitude}",
     )
     DiagnosticRow(
         "Baterie % / mV / mA / mAh / full / temp",
