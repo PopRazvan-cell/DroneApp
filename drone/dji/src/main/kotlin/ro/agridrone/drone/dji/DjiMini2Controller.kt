@@ -16,6 +16,7 @@ import dji.sdk.base.DJIDiagnostics
 import dji.sdk.battery.Battery
 import dji.sdk.flightcontroller.FlightController
 import dji.sdk.products.Aircraft
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ro.agridrone.drone.api.DroneController
 import ro.agridrone.drone.api.DroneEvent
@@ -127,6 +129,7 @@ class DjiMini2Controller : DroneController, AutoCloseable {
         }
         if (sdk.registrationState == DjiSdkRegistrationState.REGISTERED) {
             DjiSdkManager.requestProductReconnect()
+            DjiSdkManager.refreshProduct()
         }
         val currentStatus = DjiSdkState.productStatus.value
         if (currentStatus.rejectionMessage != null) {
@@ -135,6 +138,13 @@ class DjiMini2Controller : DroneController, AutoCloseable {
         if (!currentStatus.connected || !currentStatus.accepted) {
             val result =
                 withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
+                    val poller =
+                        launch {
+                            while (true) {
+                                delay(PRODUCT_POLL_MS)
+                                DjiSdkManager.refreshProduct()
+                            }
+                        }
                     combine(
                         DjiSdkState.productStatus,
                         DjiSdkState.sdkStatus,
@@ -143,7 +153,7 @@ class DjiMini2Controller : DroneController, AutoCloseable {
                             (productStatus.connected && productStatus.accepted) ||
                                 productStatus.rejectionMessage != null ||
                                 sdkStatus.registrationState == DjiSdkRegistrationState.ERROR
-                        }
+                        }.also { poller.cancel() }
                 }
             if (result == null) {
                 return Result.failure(
@@ -476,6 +486,7 @@ class DjiMini2Controller : DroneController, AutoCloseable {
 
     private companion object {
         const val CONNECT_TIMEOUT_MS = 15_000L
+        const val PRODUCT_POLL_MS = 1_000L
         const val EVENT_BUFFER_CAPACITY = 64
         const val MAX_RECENT_EVENTS = 30
         const val MAX_SIGNAL_LEVEL = 5

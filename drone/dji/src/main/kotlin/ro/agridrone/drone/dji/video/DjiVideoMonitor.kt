@@ -17,6 +17,7 @@ data class DjiVideoStatus(
     val decoderWidth: Int = 0,
     val decoderHeight: Int = 0,
     val decoderOk: Boolean = false,
+    val decoderName: String? = null,
 )
 
 object DjiVideoMonitor {
@@ -58,6 +59,7 @@ object DjiVideoMonitor {
     internal fun onCodecCreated(
         width: Int,
         height: Int,
+        decoderName: String?,
     ) {
         synchronized(lock) {
             _status.update {
@@ -65,6 +67,7 @@ object DjiVideoMonitor {
                     codecCreated = true,
                     surfaceWidth = width,
                     surfaceHeight = height,
+                    decoderName = decoderName,
                 )
             }
         }

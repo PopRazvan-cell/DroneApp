@@ -17,6 +17,7 @@ import ro.agridrone.drone.dji.DjiSdkManager
 import ro.agridrone.drone.dji.DjiSdkRegistrationState
 import ro.agridrone.drone.dji.DjiSdkState
 import ro.agridrone.drone.dji.DjiSdkStatus
+import ro.agridrone.drone.dji.DjiUsbLink
 import ro.agridrone.drone.dji.video.DjiVideoMonitor
 import ro.agridrone.drone.dji.video.DjiVideoStatus
 import ro.agridrone.droneapp.CrashLogger
@@ -81,6 +82,16 @@ class DjiDiagnosticViewModel
         }
 
         fun connect() {
+            val usb = DjiUsbLink.status(context)
+            if (usb.accessory != null && !usb.permissionGranted) {
+                DjiUsbLink.requestPermission(context)
+                _connectionMessage.value = "Permite accesul la telecomandă, apoi apasă din nou „Conectează”."
+                return
+            }
+            if (usb.accessory != null && !productStatus.value.connected) {
+                DjiUsbLink.notifySdk(context)
+            }
+            _connectionMessage.value = "Se caută drona..."
             viewModelScope.launch {
                 val result = ensureController().connect()
                 _connectionMessage.value =
