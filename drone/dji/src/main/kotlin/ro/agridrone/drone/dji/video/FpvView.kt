@@ -8,22 +8,32 @@ import android.os.Handler
 import android.os.Looper
 import android.view.TextureView
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import dji.sdk.camera.VideoFeeder
 import dji.sdk.codec.DJICodecManager
 
+/** Videoul dronei. [decoderName] null = decodorul implicit al SDK-ului; schimbarea lui recreează decodorul. */
 @Composable
-fun FpvView(modifier: Modifier = Modifier) {
-    AndroidView(
-        modifier = modifier,
-        factory = { context -> DjiVideoTextureView(context) },
-    )
+fun FpvView(
+    modifier: Modifier = Modifier,
+    decoderName: String? = H264Decoders.recommended,
+) {
+    key(decoderName) {
+        AndroidView(
+            modifier = modifier,
+            factory = { context -> DjiVideoTextureView(context, decoderName) },
+        )
+    }
 }
 
 private class DjiVideoTextureView(
     context: Context,
+    private val decoderName: String?,
 ) : TextureView(context) {
+    /** Thread-ul video DJI nu are voie să trimită date cât timp decodorul este distrus. */
+    private val codecLock = Any()
     private var codecManager: DJICodecManager? = null
     private var videoDataListener: VideoFeeder.VideoDataListener? = null
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -51,7 +61,7 @@ private class DjiVideoTextureView(
                 DjiVideoMonitor.onSurfaceCreated()
                 DjiVideoMonitor.onSurfaceSizeChanged(width, height)
                 if (codecManager == null) {
-                    codecManager =
+                    val created =
                         DJICodecManager(
                             context,
                             surfaceTexture,
@@ -59,7 +69,9 @@ private class DjiVideoTextureView(
                             height,
                             DJICodecManager.VideoSource.CAMERA,
                         )
-                    DjiVideoMonitor.onCodecCreated(width, height)
+                    decoderName?.let(created::setCodecName)
+                    synchronized(codecLock) { codecManager = created }
+                    DjiVideoMonitor.onCodecCreated(width, height, decoderName)
                     mainHandler.removeCallbacks(decoderStatsRunnable)
                     mainHandler.post(decoderStatsRunnable)
                 }
@@ -67,11 +79,13 @@ private class DjiVideoTextureView(
                     videoDataListener =
                         VideoFeeder.VideoDataListener { videoBuffer, size ->
                             DjiVideoMonitor.onFrame(size)
-                            codecManager?.sendDataToDecoder(
-                                videoBuffer,
-                                size,
-                                DJICodecManager.VideoSource.CAMERA,
-                            )
+                            synchronized(codecLock) {
+                                codecManager?.sendDataToDecoder(
+                                    videoBuffer,
+                                    size,
+                                    DJICodecManager.VideoSource.CAMERA,
+                                )
+                            }
                         }
                     val added =
                         videoDataListener?.let { listener ->
@@ -115,11 +129,11 @@ private class DjiVideoTextureView(
             }
         }
         videoDataListener = null
-        runCatching {
-            codecManager?.cleanSurface()
-            codecManager?.destroyCodec()
+        synchronized(codecLock) {
+            runCatching { codecManager?.cleanSurface() }
+            runCatching { codecManager?.destroyCodec() }
+            codecManager = null
         }
-        codecManager = null
         DjiVideoMonitor.onSurfaceDestroyed()
     }
 

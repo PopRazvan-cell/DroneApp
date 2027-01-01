@@ -1,5 +1,6 @@
 package ro.agridrone.droneapp
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dagger.hilt.android.AndroidEntryPoint
+import ro.agridrone.drone.dji.DjiUsbLink
 import ro.agridrone.droneapp.diag.DjiDiagnosticScreen
 import ro.agridrone.droneapp.settings.SettingsScreen
 import ro.agridrone.droneapp.ui.MissionDetailScreen
@@ -33,6 +35,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        DjiUsbLink.onNewIntent(this, intent)
     }
 }
 

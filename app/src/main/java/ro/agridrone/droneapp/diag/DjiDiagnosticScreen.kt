@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,8 +34,11 @@ import ro.agridrone.drone.dji.DjiProductStatus
 import ro.agridrone.drone.dji.DjiRawDiagnostics
 import ro.agridrone.drone.dji.DjiSdkRegistrationState
 import ro.agridrone.drone.dji.DjiSdkStatus
+import ro.agridrone.drone.dji.DjiUsbLink
+import ro.agridrone.drone.dji.DjiUsbStatus
 import ro.agridrone.drone.dji.video.DjiVideoStatus
 import ro.agridrone.drone.dji.video.FpvView
+import ro.agridrone.drone.dji.video.H264Decoders
 import ro.agridrone.droneapp.CrashLogger
 
 @Composable
@@ -50,7 +54,14 @@ fun DjiDiagnosticScreen(
     val lastCrash by viewModel.lastCrash.collectAsState()
     val videoStatus by viewModel.videoStatus.collectAsState()
     val context = LocalContext.current
+    val usbStatus by produceState(DjiUsbStatus()) {
+        while (true) {
+            value = DjiUsbLink.status(context)
+            delay(USB_STATUS_INTERVAL_MS)
+        }
+    }
     var showVideo by remember { mutableStateOf(false) }
+    var decoderName by remember { mutableStateOf(H264Decoders.recommended) }
 
     Column(
         modifier =
@@ -105,7 +116,11 @@ fun DjiDiagnosticScreen(
                     Modifier
                         .fillMaxWidth()
                         .height(220.dp),
+                decoderName = decoderName,
             )
+            TextButton(onClick = { decoderName = H264Decoders.next(decoderName) }) {
+                Text("Schimbă decodorul (acum: ${decoderName ?: "implicit"})")
+            }
         }
         Column(
             modifier =
@@ -126,6 +141,7 @@ fun DjiDiagnosticScreen(
                 }
             }
             VideoStatusSection(videoStatus)
+            UsbSection(usbStatus)
             SdkSection(sdkStatus)
             ProductSection(productStatus)
             TelemetrySection(telemetry)
@@ -153,6 +169,16 @@ private fun VideoStatusSection(status: DjiVideoStatus) {
         "Decoder / rezoluție video",
         "ok=${status.decoderOk} / ${status.decoderWidth} x ${status.decoderHeight}",
     )
+    DiagnosticRow(
+        "Decodor folosit / implicit pe telefon",
+        "${status.decoderName ?: "implicit"} / ${H264Decoders.systemDefault ?: "-"}",
+    )
+}
+
+@Composable
+private fun UsbSection(status: DjiUsbStatus) {
+    SectionHeader("Telecomandă USB")
+    DiagnosticRow("Accesoriu / permisiune", "${status.accessory ?: "nedetectat"} / ${status.permissionGranted}")
 }
 
 @Composable
@@ -270,3 +296,4 @@ private fun DiagnosticRow(
 }
 
 private const val FPV_STARTUP_WINDOW_MS = 1_500L
+private const val USB_STATUS_INTERVAL_MS = 1_000L

@@ -103,6 +103,17 @@ object DjiSdkManager {
         runCatching { DJISDKManager.getInstance().startConnectionToProduct() }
     }
 
+    /** Recitește produsul din SDK: drona sau modelul pot apărea după `onProductConnect`, fără alt callback. */
+    internal fun refreshProduct() {
+        if (currentProduct != null) {
+            return
+        }
+        val product = runCatching { DJISDKManager.getInstance().product }.getOrNull()
+        if (product?.isConnected == true) {
+            handleProduct(product)
+        }
+    }
+
     private val callback =
         object : DJISDKManager.SDKManagerCallback {
             override fun onRegister(error: DJIError?) {
@@ -148,7 +159,12 @@ object DjiSdkManager {
                 oldComponent: BaseComponent?,
                 newComponent: BaseComponent?,
             ) {
-                val product = currentProduct ?: return
+                newComponent?.setComponentListener { refreshProduct() }
+                val product = currentProduct
+                if (product == null) {
+                    refreshProduct()
+                    return
+                }
                 if (key == BaseProduct.ComponentKey.FLIGHT_CONTROLLER ||
                     key == BaseProduct.ComponentKey.BATTERY ||
                     key == BaseProduct.ComponentKey.AIR_LINK
@@ -191,25 +207,19 @@ object DjiSdkManager {
             return
         }
         val model = baseProduct.model
-        val modelName = model?.displayName ?: model?.name ?: "necunoscut"
-        val accepted = model == Model.DJI_MINI_2
         val status =
-            DjiProductStatus(
-                connected = true,
-                accepted = accepted,
-                modelName = modelName,
+            DjiProductEvaluator.evaluate(
+                modelName = model?.displayName ?: model?.name,
+                modelKnown = model != null && model !in UNKNOWN_MODELS,
+                isMini2 = model == Model.DJI_MINI_2,
                 firmwareVersion = baseProduct.firmwarePackageVersion,
-                rejectionMessage =
-                    if (accepted) {
-                        null
-                    } else {
-                        "Model DJI neacceptat: $modelName. Aplicația suportă doar DJI Mini 2."
-                    },
             )
         _productStatus.value = status
-        currentProduct = if (accepted) baseProduct else null
+        currentProduct = if (status.accepted) baseProduct else null
         notifyProductListeners(currentProduct)
     }
+
+    private val UNKNOWN_MODELS by lazy { setOf(Model.UNKNOWN_AIRCRAFT, Model.UNKNOWN_HANDHELD, Model.DISCONNECT) }
 
     private fun notifyProductListeners(product: BaseProduct?) {
         listeners.forEach { listener ->
