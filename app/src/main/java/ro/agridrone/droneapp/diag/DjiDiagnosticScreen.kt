@@ -1,4 +1,4 @@
-@file:Suppress("LongMethod", "MagicNumber")
+@file:Suppress("LongMethod", "MagicNumber", "TooManyFunctions")
 
 package ro.agridrone.droneapp.diag
 
@@ -56,6 +56,7 @@ fun DjiDiagnosticScreen(
     val diagnostics by viewModel.diagnostics.collectAsState()
     val telemetry by viewModel.telemetry.collectAsState()
     val connectionMessage by viewModel.connectionMessage.collectAsState()
+    val actionMessage by viewModel.actionMessage.collectAsState()
     val lastCrash by viewModel.lastCrash.collectAsState()
     val videoStatus by viewModel.videoStatus.collectAsState()
     val context = LocalContext.current
@@ -164,6 +165,21 @@ fun DjiDiagnosticScreen(
                     Text("Șterge raportul de crash")
                 }
             }
+            D10ControlsSection(
+                diagnostics = diagnostics,
+                actionMessage = actionMessage,
+                onStartSimulator = viewModel::startSimulator,
+                onStopSimulator = viewModel::stopSimulator,
+                onTakeOff = viewModel::takeOff,
+                onLand = viewModel::land,
+                onReturnToHome = viewModel::returnToHome,
+                onEnableVirtualStick = viewModel::enableVirtualStick,
+                onDisableVirtualStick = viewModel::disableVirtualStick,
+                onSetGimbalDown = viewModel::setGimbalDown,
+                onShootPhoto = viewModel::shootPhoto,
+                onSetHome = viewModel::setHomeToCurrentLocation,
+                onPulseVelocity = viewModel::pulseVelocity,
+            )
             VideoStatusSection(videoStatus)
             UsbSection(usbStatus)
             PermissionSection(hasLocationPermission)
@@ -172,6 +188,87 @@ fun DjiDiagnosticScreen(
             TelemetrySection(telemetry)
             RawDiagnosticsSection(diagnostics)
         }
+    }
+}
+
+@Suppress("LongMethod", "LongParameterList")
+@Composable
+private fun D10ControlsSection(
+    diagnostics: DjiRawDiagnostics,
+    actionMessage: String?,
+    onStartSimulator: () -> Unit,
+    onStopSimulator: () -> Unit,
+    onTakeOff: () -> Unit,
+    onLand: () -> Unit,
+    onReturnToHome: () -> Unit,
+    onEnableVirtualStick: () -> Unit,
+    onDisableVirtualStick: () -> Unit,
+    onSetGimbalDown: () -> Unit,
+    onShootPhoto: () -> Unit,
+    onSetHome: () -> Unit,
+    onPulseVelocity: (Double, Double, Double, Double, String) -> Unit,
+) {
+    SectionHeader("Comenzi D10 — numai simulator DJI, fără elice")
+    Text(
+        text =
+            "Nu monta elicele în timpul acestor teste. Activează simulatorul, apoi decolează " +
+                "și testează fiecare axă separat înainte de o misiune.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (diagnostics.simulatorActive == true) {
+            Button(onClick = onStopSimulator) { Text("Oprește simulator DJI") }
+        } else {
+            Button(onClick = onStartSimulator) { Text("Pornește simulator DJI") }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = onTakeOff) { Text("Decolează") }
+        Button(onClick = onLand) { Text("Aterizează") }
+        Button(onClick = onReturnToHome) { Text("RTH") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = onEnableVirtualStick) { Text("Activează VS") }
+        Button(onClick = onDisableVirtualStick) { Text("Oprește VS") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { onPulseVelocity(2.0, 0.0, 0.0, 0.0, "Nord") }) { Text("Nord 1,5 s") }
+        Button(onClick = { onPulseVelocity(-2.0, 0.0, 0.0, 0.0, "Sud") }) { Text("Sud 1,5 s") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { onPulseVelocity(0.0, 2.0, 0.0, 0.0, "Est") }) { Text("Est 1,5 s") }
+        Button(onClick = { onPulseVelocity(0.0, -2.0, 0.0, 0.0, "Vest") }) { Text("Vest 1,5 s") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { onPulseVelocity(0.0, 0.0, -1.0, 0.0, "Sus") }) { Text("Sus 1,5 s") }
+        Button(onClick = { onPulseVelocity(0.0, 0.0, 1.0, 0.0, "Jos") }) { Text("Jos 1,5 s") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { onPulseVelocity(0.0, 0.0, 0.0, 45.0, "Yaw +") }) { Text("Yaw +") }
+        Button(onClick = { onPulseVelocity(0.0, 0.0, 0.0, -45.0, "Yaw -") }) { Text("Yaw -") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = onSetGimbalDown) { Text("Gimbal -90°") }
+        Button(onClick = onShootPhoto) { Text("Foto") }
+        Button(onClick = onSetHome) { Text("Setează Home") }
+    }
+    actionMessage?.let { message ->
+        Text(message, style = MaterialTheme.typography.bodyMedium)
+    }
+    DiagnosticRow(
+        "Simulator DJI activ",
+        (diagnostics.simulatorActive ?: false).toString(),
+    )
+    DiagnosticRow(
+        "Virtual Stick trimiteri / interval / jitter max / erori",
+        "${diagnostics.virtualStickSendCount} / ${diagnostics.virtualStickLastIntervalMs} ms / " +
+            "${diagnostics.virtualStickMaxJitterMs} ms / ${diagnostics.virtualStickSendErrors}",
+    )
+    diagnostics.virtualStickLastError?.let { error ->
+        DiagnosticRow("Ultima eroare Virtual Stick", error)
+    }
+    diagnostics.rcInput?.let { input ->
+        DiagnosticRow("Intrare RC", input)
     }
 }
 

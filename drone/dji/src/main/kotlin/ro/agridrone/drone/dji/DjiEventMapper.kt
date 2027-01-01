@@ -23,6 +23,7 @@ data class DjiEventSnapshot(
     val goingHome: Boolean = false,
     val batteryWarning: Boolean = false,
     val signalLost: Boolean = false,
+    val flying: Boolean = false,
     val activeWarnings: Set<String> = emptySet(),
     val activeDiagnostics: Set<String> = emptySet(),
 )
@@ -53,6 +54,11 @@ object DjiEventMapper {
         val goingHome = state?.isReturningHome == true
         if (goingHome && !old.goingHome) {
             events += DroneEvent.ReturnToHomeStarted(automatic = true, timestampMs = timestamp)
+        }
+
+        val flying = state?.isFlying == true
+        if (old.flying && !flying) {
+            events += DroneEvent.Landed(timestamp)
         }
 
         val seriousBattery = state?.isLowerThanSeriousBatteryWarningThreshold == true
@@ -119,6 +125,7 @@ object DjiEventMapper {
                     goingHome = goingHome,
                     batteryWarning = batteryWarning,
                     signalLost = signalLost,
+                    flying = flying,
                     activeWarnings = activeWarnings,
                     activeDiagnostics = activeDiagnostics,
                 ),

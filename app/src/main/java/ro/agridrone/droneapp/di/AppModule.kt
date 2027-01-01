@@ -11,6 +11,7 @@ import ro.agridrone.core.data.db.DroneDatabase
 import ro.agridrone.core.data.repository.RunRepository
 import ro.agridrone.core.data.sync.SyncScheduler
 import ro.agridrone.drone.dji.DjiMini2Controller
+import ro.agridrone.droneapp.settings.PhotoFormatStore
 import javax.inject.Singleton
 
 @Module
@@ -38,5 +39,6 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideDjiMini2Controller(): DjiMini2Controller = DjiMini2Controller()
+    fun provideDjiMini2Controller(photoFormatStore: PhotoFormatStore): DjiMini2Controller =
+        DjiMini2Controller(photoFormatProvider = { photoFormatStore.format() })
 }

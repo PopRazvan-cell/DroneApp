@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import ro.agridrone.drone.dji.DjiPhotoFormat
 import ro.agridrone.droneapp.BuildConfig
 import ro.agridrone.droneapp.CrashLogger
 
@@ -57,6 +58,14 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+        PhotoFormatToggle(
+            jpegAndDng = state.photoFormat == DjiPhotoFormat.JPEG_DNG,
+            onJpegAndDngChange = { enabled ->
+                viewModel.onPhotoFormatChange(
+                    if (enabled) DjiPhotoFormat.JPEG_DNG else DjiPhotoFormat.JPEG,
+                )
+            },
+        )
         if (BuildConfig.DEBUG) {
             DebugSimulatorToggle(
                 enabled = state.simulatedDroneEnabled,
@@ -121,6 +130,36 @@ private fun ServerSettingsFields(
                 "Tokenul este păstrat în EncryptedSharedPreferences.",
         style = MaterialTheme.typography.bodySmall,
     )
+}
+
+@Composable
+private fun PhotoFormatToggle(
+    jpegAndDng: Boolean,
+    onJpegAndDngChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = "Format foto JPEG + DNG",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = "Salvează pe card atât JPEG, cât și DNG (RAW). Implicit: doar JPEG.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Switch(
+            checked = jpegAndDng,
+            onCheckedChange = onJpegAndDngChange,
+        )
+    }
 }
 
 @Composable

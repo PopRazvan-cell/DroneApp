@@ -86,6 +86,22 @@ class DjiEventMapperTest {
     }
 
     @Test
+    fun landingEmitsLandedEventOnlyOnTransition() {
+        val state = relaxedState()
+        every { state.isFlying } returns true
+        val flying = DjiEventMapper.map(null, input(state, timestampMs = 1_000L))
+        assertTrue(flying.events.none { it is DroneEvent.Landed })
+
+        every { state.isFlying } returns false
+        val landed = DjiEventMapper.map(flying.snapshot, input(state, timestampMs = 2_000L))
+        val event = landed.events.filterIsInstance<DroneEvent.Landed>().single()
+        assertEquals(2_000L, event.timestampMs)
+
+        val duplicate = DjiEventMapper.map(landed.snapshot, input(state, timestampMs = 3_000L))
+        assertTrue(duplicate.events.none { it is DroneEvent.Landed })
+    }
+
+    @Test
     fun warningsAndDiagnosticsBecomeErrorEvents() {
         val state = relaxedState()
         every { state.hasMaxAltitudeWarning } returns true

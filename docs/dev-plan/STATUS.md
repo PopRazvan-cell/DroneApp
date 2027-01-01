@@ -1,7 +1,7 @@
 # Starea implementării
 
 **Ultima actualizare:** 2027-01-01
-**Pas curent:** **D09 completat pe hardware (conectare, telemetrie GPS/Home, FPV, reconectare); urmează D10**
+**Pas curent:** **D10 — implementat; urmează testarea manuală în simulatorul DJI, fără elice**
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -29,7 +29,7 @@ commit + push, apoi actualizarea acestui fișier.
 | D07 | [Executorul de misiune](d07-mission-executor.md) | ✅ Completat |
 | D08 | [Stratul de siguranță](d08-safety.md) | ✅ Completat |
 | D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | ✅ Completat (0.6.13; verificat pe hardware) |
-| D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | ☐ |
+| D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | 🔧 Implementat; testare manuală în simulatorul DJI rămasă |
 | D11 | [Ecranul de zbor](d11-flight-ui.md) | ☐ |
 | D12 | [Testele pe teren](d12-field-tests.md) | ☐ |
 | D13 | [Raportarea zborului](d13-run-reporting.md) | ☐ |
@@ -100,6 +100,20 @@ commit + push, apoi actualizarea acestui fișier.
   reconectarea cablului USB funcționează. D09 este completat. În 0.6.7 URL-ul API și tokenul sunt
   hardcodate ca valori implicite (`https://api.agridrone.binarysquad.club`, `dev-token`) și se
   aplică automat la instalare/actualizare, fără completare manuală în Setări.
+- **D10:** `DjiMini2Controller` implementează complet `DroneController` fără modificarea executorului sau
+  a stratului de siguranță: decolare/aterizare/RTH prin `FlightController`, Virtual Stick cu moduri
+  explicite `GROUND` + `VELOCITY` (pitch = est, roll = nord, yaw = viteză unghiulară, verticalThrottle =
+  -down), trimitere automată la 10 Hz cu limitare la ±15 m/s orizontal (vector), ±4 m/s vertical și
+  ±100°/s yaw, statistici de jitter în diagnostic și oprire automată la evenimente de siguranță,
+  RTH/aterizare/semnal pierdut/baterie sau intervenția pilotului din RC-N1 (joystick sau butoanele
+  Pause/RTH). `setGimbalPitch` folosește `Rotation` absolut și verifică unghiul prin telemetria
+  gimbal-ului; `shootPhoto` pregătește modul foto (flat mode pe Mini 2, altfel SHOOT_PHOTO + SINGLE),
+  setează formatul JPEG sau JPEG+DNG din Setări, așteaptă confirmarea camerei și numele fișierului de pe
+  card prin `MediaFile.Callback`, apoi emite `PhotoTaken`. Camera, gimbal-ul și RC-ul sunt curățate la
+  deconectare. În ecranul de diagnostic (debug) sunt butoane pentru simulatorul DJI, decolare/aterizare/
+  RTH, activare/dezactivare Virtual Stick, pulsuri pe fiecare axă, gimbal -90°, foto și setare Home,
+  plus afișarea jitter-ului. Testele unitare noi acoperă maparea axelor NED→DJI, limitările și
+  evenimentul `Landed`; `gateD0` trece. Testarea manuală în simulatorul DJI (fără elice) rămâne de făcut.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`
   (9 verificări: misiune validă, altitudine ≤ max_altitude ≤ 120 m, GPS ≥ 10 sateliți, Home
   înregistrat, baterie ≥ 90% la start sau ≥ pragul misiunii la reluare, geofence/100 m,
