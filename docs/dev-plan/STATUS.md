@@ -82,7 +82,10 @@ commit + push, apoi actualizarea acestui fișier.
   ultimului cadru. În 0.6.9 `FpvView` creează codec-ul abia după `surfaceChanged` cu dimensiuni
   valide, monitorul video nu mai declanșează recompoziții la fiecare cadru, iar `SurfaceView` este
   scos din zona derulabilă a ecranului de diagnostic. În 0.6.10 afișează și starea decoderului
-  (`isDecoderOK`, rezoluția video) pentru diagnosticarea imaginii negre. În 0.6.7 URL-ul API și tokenul sunt
+  (`isDecoderOK`, rezoluția video) pentru diagnosticarea imaginii negre. În 0.6.11 `FpvView` revine
+  la `TextureView` și folosește `DJICodecManager.VideoSource.CAMERA` la creare și la
+  `sendDataToDecoder`, conform soluției din DJI Mobile-SDK-Android issue #1248 (bug cunoscut cu
+  `UsbAccessoryService.VideoStreamSource.Camera` / suprafața video). În 0.6.7 URL-ul API și tokenul sunt
   hardcodate ca valori implicite (`https://api.agridrone.binarysquad.club`, `dev-token`) și se
   aplică automat la instalare/actualizare, fără completare manuală în Setări.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`

@@ -3,14 +3,13 @@
 package ro.agridrone.drone.dji.video
 
 import android.content.Context
+import android.graphics.SurfaceTexture
 import android.os.Handler
 import android.os.Looper
-import android.view.SurfaceHolder
-import android.view.SurfaceView
+import android.view.TextureView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
-import dji.midware.usb.P3.UsbAccessoryService
 import dji.sdk.camera.VideoFeeder
 import dji.sdk.codec.DJICodecManager
 
@@ -18,19 +17,15 @@ import dji.sdk.codec.DJICodecManager
 fun FpvView(modifier: Modifier = Modifier) {
     AndroidView(
         modifier = modifier,
-        factory = { context -> DjiFpvSurfaceView(context) },
+        factory = { context -> DjiVideoTextureView(context) },
     )
 }
 
-private class DjiFpvSurfaceView(
+private class DjiVideoTextureView(
     context: Context,
-) : SurfaceView(context),
-    SurfaceHolder.Callback {
+) : TextureView(context) {
     private var codecManager: DJICodecManager? = null
-    private var surfaceHolder: SurfaceHolder? = null
-    private var surfaceWidth = 0
-    private var surfaceHeight = 0
-    private var listenerRegistered = false
+    private var videoDataListener: VideoFeeder.VideoDataListener? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val decoderStatsRunnable =
         object : Runnable {
@@ -46,43 +41,65 @@ private class DjiFpvSurfaceView(
                 }
             }
         }
-    private val videoDataListener =
-        VideoFeeder.VideoDataListener { videoBuffer, size ->
-            DjiVideoMonitor.onFrame(size)
-            codecManager?.sendDataToDecoder(
-                videoBuffer,
-                size,
-                UsbAccessoryService.VideoStreamSource.Camera.getIndex(),
-            )
+    private val textureListener =
+        object : SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(
+                surfaceTexture: SurfaceTexture,
+                width: Int,
+                height: Int,
+            ) {
+                DjiVideoMonitor.onSurfaceCreated()
+                DjiVideoMonitor.onSurfaceSizeChanged(width, height)
+                if (codecManager == null) {
+                    codecManager =
+                        DJICodecManager(
+                            context,
+                            surfaceTexture,
+                            width,
+                            height,
+                            DJICodecManager.VideoSource.CAMERA,
+                        )
+                    DjiVideoMonitor.onCodecCreated(width, height)
+                    mainHandler.removeCallbacks(decoderStatsRunnable)
+                    mainHandler.post(decoderStatsRunnable)
+                }
+                if (videoDataListener == null) {
+                    videoDataListener =
+                        VideoFeeder.VideoDataListener { videoBuffer, size ->
+                            DjiVideoMonitor.onFrame(size)
+                            codecManager?.sendDataToDecoder(
+                                videoBuffer,
+                                size,
+                                DJICodecManager.VideoSource.CAMERA,
+                            )
+                        }
+                    val added =
+                        videoDataListener?.let { listener ->
+                            VideoFeeder.getInstance().primaryVideoFeed?.addVideoDataListener(listener)
+                        } == true
+                    DjiVideoMonitor.onListenerRegistered(added)
+                }
+            }
+
+            override fun onSurfaceTextureSizeChanged(
+                surfaceTexture: SurfaceTexture,
+                width: Int,
+                height: Int,
+            ) {
+                DjiVideoMonitor.onSurfaceSizeChanged(width, height)
+                codecManager?.onSurfaceSizeChanged(ROTATION_ZERO, width, height)
+            }
+
+            override fun onSurfaceTextureDestroyed(surfaceTexture: SurfaceTexture): Boolean {
+                cleanup()
+                return true
+            }
+
+            override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture): Unit = Unit
         }
 
     init {
-        holder.addCallback(this)
-    }
-
-    override fun surfaceCreated(holder: SurfaceHolder) {
-        surfaceHolder = holder
-        DjiVideoMonitor.onSurfaceCreated()
-        ensureListener()
-        ensureCodec()
-    }
-
-    override fun surfaceChanged(
-        holder: SurfaceHolder,
-        format: Int,
-        width: Int,
-        height: Int,
-    ) {
-        surfaceHolder = holder
-        surfaceWidth = width
-        surfaceHeight = height
-        DjiVideoMonitor.onSurfaceSizeChanged(width, height)
-        ensureListener()
-        ensureCodec()
-    }
-
-    override fun surfaceDestroyed(holder: SurfaceHolder) {
-        cleanup()
+        surfaceTextureListener = textureListener
     }
 
     override fun onDetachedFromWindow() {
@@ -90,49 +107,14 @@ private class DjiFpvSurfaceView(
         super.onDetachedFromWindow()
     }
 
-    private fun ensureListener() {
-        if (listenerRegistered) {
-            return
-        }
-        val added =
-            VideoFeeder.getInstance().primaryVideoFeed?.addVideoDataListener(videoDataListener) == true
-        if (added) {
-            listenerRegistered = true
-        }
-        DjiVideoMonitor.onListenerRegistered(added)
-    }
-
-    private fun ensureCodec() {
-        val holder = surfaceHolder ?: return
-        if (surfaceWidth <= 0 || surfaceHeight <= 0) {
-            return
-        }
-        val existing = codecManager
-        if (existing == null) {
-            codecManager =
-                DJICodecManager(
-                    context,
-                    holder,
-                    surfaceWidth,
-                    surfaceHeight,
-                    UsbAccessoryService.VideoStreamSource.Camera,
-                )
-            DjiVideoMonitor.onCodecCreated(surfaceWidth, surfaceHeight)
-            mainHandler.removeCallbacks(decoderStatsRunnable)
-            mainHandler.post(decoderStatsRunnable)
-        } else {
-            runCatching { existing.onSurfaceSizeChanged(ROTATION_ZERO, surfaceWidth, surfaceHeight) }
-        }
-    }
-
     private fun cleanup() {
         mainHandler.removeCallbacks(decoderStatsRunnable)
-        if (listenerRegistered) {
+        videoDataListener?.let { listener ->
             runCatching {
-                VideoFeeder.getInstance().primaryVideoFeed?.removeVideoDataListener(videoDataListener)
+                VideoFeeder.getInstance().primaryVideoFeed?.removeVideoDataListener(listener)
             }
-            listenerRegistered = false
         }
+        videoDataListener = null
         runCatching {
             codecManager?.cleanSurface()
             codecManager?.destroyCodec()
