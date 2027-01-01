@@ -1,7 +1,7 @@
 # Starea implementării
 
-**Ultima actualizare:** 2026-12-30
-**Pas curent:** **D09 — verificare manuală pe hardware (conectare, telemetrie, video)** înainte de D10
+**Ultima actualizare:** 2027-01-01
+**Pas curent:** **D09 — FPV confirmat pe hardware; rămâne verificarea GPS în exterior; urmează D10**
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -11,8 +11,8 @@ commit + push, apoi actualizarea acestui fișier.
 | Fază | Nume | Pași | Stare |
 |---|---|---|---|
 | D0 | Fezabilitate + schelet | D01–D02 | ✅ Completat |
-| D1 | Tot zborul, fără dronă | D03–D08 | ⏳ În lucru |
-| D2 | Drona reală | D09–D12 | ☐ |
+| D1 | Tot zborul, fără dronă | D03–D08 | ✅ Completat |
+| D2 | Drona reală | D09–D12 | ⏳ În lucru |
 | D3 | Rezultatele înapoi în sistem | D13–D14 | ☐ |
 | D4 | Release | D15 | ☐ |
 
@@ -28,7 +28,7 @@ commit + push, apoi actualizarea acestui fișier.
 | D06 | [`DroneController` și simulatorul](d06-drone-sim.md) | ✅ Completat |
 | D07 | [Executorul de misiune](d07-mission-executor.md) | ✅ Completat |
 | D08 | [Stratul de siguranță](d08-safety.md) | ✅ Completat |
-| D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | 🔧 Implementat; test manual pe hardware rămas |
+| D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | 🔧 Implementat; FPV confirmat pe hardware, GPS de verificat în exterior |
 | D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | ☐ |
 | D11 | [Ecranul de zbor](d11-flight-ui.md) | ☐ |
 | D12 | [Testele pe teren](d12-field-tests.md) | ☐ |
@@ -84,11 +84,14 @@ commit + push, apoi actualizarea acestui fișier.
   scos din zona derulabilă a ecranului de diagnostic. În 0.6.10 afișează și starea decoderului
   (`isDecoderOK`, rezoluția video) pentru diagnosticarea imaginii negre. În 0.6.11 `FpvView` revine
   la `TextureView` și folosește `DJICodecManager.VideoSource.CAMERA` la creare și la
-  `sendDataToDecoder`. În 0.6.12 (netestat încă pe hardware) se aplică soluția din DJI
-  Mobile-SDK-Android issue #1248: `setCodecName` cu decodorul software pe telefoanele Exynos
-  (Samsung A53), plus buton de schimbare a decodorului în diagnostic. Conectarea: `MainActivity` este
-  `singleTop` și retransmite SDK-ului evenimentul USB, produsul este recitit când apar componentele,
-  iar diagnosticul arată accesoriul USB și permisiunea. În 0.6.7 URL-ul API și tokenul sunt
+  `sendDataToDecoder`. În 0.6.12 se aplică soluția din DJI Mobile-SDK-Android issue #1248:
+  `setCodecName` cu decodorul software pe telefoanele Exynos (Samsung A53), plus buton de
+  schimbare a decodorului în diagnostic. Pe hardware (Samsung A53 + Mini 2 `01.07.0200` + RC-N1)
+  FPV pornește și afișează imaginea cu decodorul software, cu o mică întârziere vizuală acceptată;
+  conectarea USB funcționează. Conectarea: `MainActivity` este `singleTop` și retransmite SDK-ului
+  evenimentul USB, produsul este recitit când apar componentele, iar diagnosticul arată accesoriul
+  USB și permisiunea. Rămâne de confirmat pe hardware deconectarea cablului (< 2 s, fără crash) și
+  telemetria GPS în exterior (sateliți + lat/lon, comparație cu DJI Fly). În 0.6.7 URL-ul API și tokenul sunt
   hardcodate ca valori implicite (`https://api.agridrone.binarysquad.club`, `dev-token`) și se
   aplică automat la instalare/actualizare, fără completare manuală în Setări.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`
