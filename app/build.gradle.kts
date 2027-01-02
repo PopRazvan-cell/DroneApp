@@ -35,8 +35,8 @@ android {
         applicationId = "ro.agridrone.droneapp"
         minSdk = 23
         targetSdk = 34
-        versionCode = 24
-        versionName = "0.7.0"
+        versionCode = 25
+        versionName = "0.8.0"
 
         multiDexEnabled = true
         manifestPlaceholders["DJI_APP_KEY"] = djiAppKey
@@ -76,6 +76,10 @@ android {
 
     composeOptions {
         kotlinCompilerExtensionVersion = libs.versions.composeCompiler.get()
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 
     packaging {
@@ -143,6 +147,33 @@ dependencies {
 
     implementation(libs.hilt.android)
     kapt(libs.hilt.compiler)
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+val robolectricSdk by configurations.creating
+
+dependencies {
+    robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i6")
+}
+
+val copyRobolectricSdk by tasks.registering(Copy::class) {
+    from(robolectricSdk)
+    into(layout.buildDirectory.dir("robolectric-sdk"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricSdk)
+    systemProperty("robolectric.offline", "true")
+    systemProperty(
+        "robolectric.dependency.dir",
+        layout.buildDirectory.dir("robolectric-sdk").get().asFile.absolutePath,
+    )
 }
 
 detekt {

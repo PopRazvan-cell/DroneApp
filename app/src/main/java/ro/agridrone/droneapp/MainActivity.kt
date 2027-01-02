@@ -21,6 +21,7 @@ import androidx.navigation.navArgument
 import dagger.hilt.android.AndroidEntryPoint
 import ro.agridrone.drone.dji.DjiUsbLink
 import ro.agridrone.droneapp.diag.DjiDiagnosticScreen
+import ro.agridrone.droneapp.flight.FlightFlowScreen
 import ro.agridrone.droneapp.settings.SettingsScreen
 import ro.agridrone.droneapp.ui.MissionDetailScreen
 import ro.agridrone.droneapp.ui.MissionsScreen
@@ -100,9 +101,19 @@ private fun DroneAppNavHost() {
         composable(
             route = "mission/{missionId}",
             arguments = listOf(navArgument("missionId") { type = NavType.StringType }),
-        ) {
+        ) { backStackEntry ->
+            val missionId = backStackEntry.arguments?.getString("missionId").orEmpty()
             MissionDetailScreen(
                 onBack = { navController.popBackStack() },
+                onStartFlight = { navController.navigate("flight/$missionId") },
+            )
+        }
+        composable(
+            route = "flight/{missionId}",
+            arguments = listOf(navArgument("missionId") { type = NavType.StringType }),
+        ) {
+            FlightFlowScreen(
+                onExit = { navController.popBackStack() },
             )
         }
     }

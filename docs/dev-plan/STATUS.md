@@ -1,7 +1,7 @@
 # Starea implementării
 
 **Ultima actualizare:** 2027-01-01
-**Pas curent:** **D10 — componente testate în simulatorul DJI (fără elice); urmează D11**
+**Pas curent:** **D11 — implementat; urmează testarea completă în simulator și apoi D12**
 
 Se bifează un pas numai după ce criteriile lui de acceptanță sunt îndeplinite. După fiecare pas:
 commit + push, apoi actualizarea acestui fișier.
@@ -30,7 +30,7 @@ commit + push, apoi actualizarea acestui fișier.
 | D08 | [Stratul de siguranță](d08-safety.md) | ✅ Completat |
 | D09 | [Conectarea DJI și telemetria](d09-dji-connection.md) | ✅ Completat (0.6.13; verificat pe hardware) |
 | D10 | [Virtual Stick și camera pe drona reală](d10-dji-virtual-stick.md) | 🔧 Componente testate în simulator; misiunea de 50 puncte se validează în D11 |
-| D11 | [Ecranul de zbor](d11-flight-ui.md) | ☐ |
+| D11 | [Ecranul de zbor](d11-flight-ui.md) | 🔧 Implementat; testare manuală în simulator rămasă |
 | D12 | [Testele pe teren](d12-field-tests.md) | ☐ |
 | D13 | [Raportarea zborului](d13-run-reporting.md) | ☐ |
 | D14 | [Transferul pozelor (opțional)](d14-media-transfer.md) | ☐ |
@@ -118,6 +118,24 @@ commit + push, apoi actualizarea acestui fișier.
   gimbal -90°, foto cu confirmare, oprire Virtual Stick din RC-N1/Pause/RTH și pornire/oprire
   simulator. Rămâne validarea misiunii complete de 50 de puncte cu executorul, după legarea
   ecranului de zbor în D11.
+- **D11:** ecranul de zbor este în `app/.../flight`: `FlightViewModel` leagă `MissionExecutor`, `MissionExecutorRunner`,
+  `SafetyMonitor`, `PreflightChecker`, jurnalul Room și snapshot-urile existente; executorul și stratul de
+  siguranță nu au fost modificate. Ecranul de pre-zbor afișează cele 9 verificări D08 cu ✅/❌ și cele trei
+  confirmări ale pilotului; butonul „Pornește misiunea” este activ doar cu drona conectată și toate
+  verificările verzi. Ecranul de zbor landscape (forțat, ecran treaz) are bară de sus cu stare/progres/alertă,
+  FPV + hartă 50/50 comutabile pe panou mare, hartă MapLibre cu geofence, traseu, puncte făcute/ratate/rămase,
+  dronă și Home, bară de telemetrie (baterie+minute, sateliți, semnal, altitudine, viteză, distanță Home) și
+  butoane mari permanente Pauză/Reia, RTH și Abort cu glisare obligatorie. Alertele au banner + ton + vibrație;
+  evenimentele DJI, directivele `SafetyMonitor` și erorile din jurnal sunt mapate pe alerte, iar intervenția
+  pilotului din RC oprește Virtual Stick și pune misiunea în pauză. Schimbarea bateriei are panou dedicat și
+  continuare după confirmare; ecranul final afișează rezultatul, pozele făcute/ratate, durata, bateriile și
+  butoanele „Sincronizează acum” / „Reia misiunea”. În debug, „Dronă simulată” folosește `SimulatedDroneController`
+  pornit în primul punct foto; în release simulatorul nu există. Teste Compose noi în `FlightUiTest` verifică
+  butonul de start blocat când o verificare e roșie și Abort care necesită glisare, nu tap; testul de
+  integrare `FlightViewModelIntegrationTest` rulează o misiune de 2 puncte cu `SimulatedDroneController` din
+  preflight până la rezumat complet (2 poze) și trece. `gateD0` include acum și `:app:testDebugUnitTest` și
+  trece. Testarea manuală completă în simulator (misiune 50 puncte, Pauză/RTH/Abort, timpi <200 ms,
+  lizibilitate în soare) rămâne de făcut.
 - **D08:** stratul de siguranță este separat în `core:mission/safety`: `PreflightChecker`
   (9 verificări: misiune validă, altitudine ≤ max_altitude ≤ 120 m, GPS ≥ 10 sateliți, Home
   înregistrat, baterie ≥ 90% la start sau ≥ pragul misiunii la reluare, geofence/100 m,

@@ -74,6 +74,7 @@ tasks.register("gateD0") {
     dependsOn(
         "ModuleBoundaryTest",
         ":app:assembleDebug",
+        ":app:testDebugUnitTest",
         ":core:data:testDebugUnitTest",
         ":drone:dji:testDebugUnitTest",
     )

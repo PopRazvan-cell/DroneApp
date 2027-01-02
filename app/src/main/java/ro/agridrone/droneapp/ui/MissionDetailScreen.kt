@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +26,7 @@ import java.util.Locale
 @Composable
 fun MissionDetailScreen(
     onBack: () -> Unit,
+    onStartFlight: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MissionDetailViewModel = hiltViewModel(),
 ) {
@@ -51,12 +53,15 @@ fun MissionDetailScreen(
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
-        MissionDetailBody(state = state)
+        MissionDetailBody(state = state, onStartFlight = onStartFlight)
     }
 }
 
 @Composable
-private fun MissionDetailBody(state: MissionDetailUiState) {
+private fun MissionDetailBody(
+    state: MissionDetailUiState,
+    onStartFlight: () -> Unit,
+) {
     when {
         state.loading -> Text("Se încarcă misiunea...", modifier = Modifier.padding(16.dp))
         state.error != null ->
@@ -65,12 +70,15 @@ private fun MissionDetailBody(state: MissionDetailUiState) {
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(16.dp),
             )
-        state.mission != null -> MissionDetailContent(mission = state.mission)
+        state.mission != null -> MissionDetailContent(mission = state.mission, onStartFlight = onStartFlight)
     }
 }
 
 @Composable
-private fun MissionDetailContent(mission: MissionPlan) {
+private fun MissionDetailContent(
+    mission: MissionPlan,
+    onStartFlight: () -> Unit,
+) {
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -89,6 +97,12 @@ private fun MissionDetailContent(mission: MissionPlan) {
                 "Altitudine: ${mission.altitudeM} m · Viteză: ${mission.speedMs} m/s · " +
                     "Mod: ${mission.captureMode}",
             )
+        }
+        Button(
+            onClick = onStartFlight,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Text("Pregătește zborul")
         }
         MissionMapView(
             mission = mission,
